@@ -21,8 +21,8 @@ router.get('/audit-logs/stats', authenticateToken, roleMiddleware('SYSTEM_VIEW_A
 router.get('/:page', systemController.getSettings);
 
 // PUT yêu cầu admin HOẶC staff (IT)
-// ✅ SỬA: Dùng permission code 'SYSTEM_CONFIG' để khớp với logic trong roleMiddleware
-router.put('/:page', authenticateToken, roleMiddleware('SYSTEM_CONFIG', ['admin']), systemController.updateSettings);
+// SỬA LỖI: Mở quyền cho staff IT lưu cấu hình hệ thống
+router.put('/:page', authenticateToken, roleMiddleware(null, ['admin', 'staff']), systemController.updateSettings);
 
 console.log('SUCCESS: System routes đã được mount với prefix /api/settings');
 console.log('  - GET  /api/settings/test/db (test DB connection)');

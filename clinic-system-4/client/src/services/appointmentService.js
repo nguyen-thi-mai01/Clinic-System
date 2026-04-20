@@ -66,6 +66,29 @@ const appointmentService = {
   },
 
   /**
+   * Admin/Staff: Lấy tất cả lịch hẹn
+   */
+  getAllAppointments: (params = {}) => {
+    return api.get('/appointments/admin/all', { params });
+  },
+
+  // 👇👇👇 THÊM ĐOẠN NÀY VÀO 👇👇👇
+  /**
+   * Staff: Lấy danh sách lịch hẹn thuộc các bác sĩ do Staff quản lý
+   */
+  getStaffManagedAppointments: (params = {}) => {
+    return api.get('/appointments/staff/managed', { params });
+  },
+  // 👆👆👆 KẾT THÚC THÊM 👇👇👇
+
+  /**
+   * Admin/Staff: Xác nhận lịch hẹn
+   */
+  confirmAppointment: (id) => {
+    return api.put(`/appointments/${id}/confirm`);
+  },
+
+  /**
    * Admin/Staff: Xác nhận lịch hẹn
    */
   confirmAppointment: (id) => {
@@ -112,6 +135,14 @@ const appointmentService = {
    */
   checkIn: (code, type) => {
     return api.put(`/appointments/${code}/check-in`, { type });
+  },
+
+  /**
+   * Staff lâm sàng: Lấy danh sách lịch hẹn theo ngày để nhập hồ sơ
+   * params: { date, doctor_id, status, search }
+   */
+  getClinicalQueue: (params = {}) => {
+    return api.get('/appointments/staff/clinical-queue', { params });
   },
 
   /**

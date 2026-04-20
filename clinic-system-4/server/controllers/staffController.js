@@ -199,6 +199,9 @@ exports.assignDoctorsToStaff = async (req, res) => {
       // Xử lý cập nhật Permissions (Quyền hạn)
       if (permissions) {
         staff.permissions = permissions;
+      } else if (req.body.apply_default_permissions && department) {
+        // Đổi phòng ban non-finance: apply template mặc định, xóa quyền cũ
+        staff.permissions = getPermissionsTemplate(department, rank || staff.rank);
       }
       
       // Xử lý lưu tên Vai trò Tài chính vào Mô tả công việc (job_description)
@@ -449,92 +452,81 @@ exports.getStaffByDepartment = async (req, res) => {
 const getPermissionChanges = (oldPerms, newPerms) => {
   const PERMISSION_MODULES = {
     work_shift: {
-      name: 'Quản lý lịch làm việc',
+      name: 'Lịch làm việc',
       permissions: {
+        view_personal: 'Xem lịch làm việc cá nhân',
+        view_doctors: 'Xem lịch làm việc của bác sĩ quản lý',
+        register_shift: 'Đăng ký lịch làm việc',
+        register_overtime: 'Đăng kí tăng ca',
+        register_leave: 'Đăng ký nghỉ phép',
         approve_shift: 'Phê duyệt lịch làm việc',
         approve_leave: 'Phê duyệt nghỉ phép',
-        approve_overtime: 'Phê duyệt tăng ca',
-        register_shift: 'Đăng ký lịch làm việc',
-        register_leave: 'Đăng ký nghỉ phép',
-        register_overtime: 'Đăng ký tăng ca'
+        approve_overtime: 'Phê duyệt tăng ca'
       }
     },
-    appointments: { name: 'Quản lý lịch hẹn', permissions: { view: 'Xem', create: 'Tạo', edit: 'Sửa', cancel: 'Hủy', approve: 'Xác nhận' } },
+    appointments: { 
+      name: 'Lịch hẹn', 
+      permissions: { 
+        view: 'Xem lịch hẹn', 
+        cancel: 'Huỷ lịch hẹn', 
+        reject: 'Từ chối lịch hẹn', 
+        approve: 'Xác nhận lịch hẹn', 
+        verify_payment: 'Xác nhận thanh toán tại quầy',
+        update_status: 'Cập nhật trạng thái lịch hẹn',
+        resend_code: 'Cấp lại mã tra cứu',
+        view_reviews: 'Xem đánh giá',
+        create: 'Tạo mới', 
+        edit: 'Chỉnh sửa' 
+      } 
+    },
+    consultations: { 
+      name: 'Tư vấn', 
+      permissions: { 
+        view: 'Xem danh sách tư vấn', 
+        notify_time: 'Nhận thông báo đến giờ tư vấn', 
+        monitor: 'Giám sát tư vấn',
+        reply: 'Trả lời', assign: 'Phân công', close: 'Đóng', create: 'Tạo', edit: 'Sửa', cancel: 'Hủy', approve: 'Xác nhận'
+      } 
+    },
+    forum: { 
+      name: 'Diễn đàn', 
+      permissions: { 
+        view_questions: 'Xem danh sách câu hỏi', 
+        create_question: 'Tạo câu hỏi', 
+        delete_question: 'Xoá câu hỏi', 
+        hide_question: 'Ẩn câu hỏi',
+        comment_question: 'Bình luận câu hỏi',
+        save_question: 'Lưu câu hỏi',
+        interact_question: 'Tương tác câu hỏi',
+        report_question: 'Báo cáo câu hỏi',
+        search_question: 'Tìm kiếm câu hỏi',
+        moderate_questions: 'Kiểm duyệt'
+      } 
+    },
+    medical_records: { name: 'Hồ sơ y tế', permissions: { view: 'Xem', edit: 'Cập nhật hồ sơ y tế', edit_vitals: 'Sửa chỉ số sinh tồn', create: 'Tạo mới' } },
+    articles: { 
+      name: 'Bài viết', 
+      permissions: { 
+        view: 'Xem bài viết', 
+        save: 'Lưu bài viết', 
+        share: 'Chia sẻ bài viết', 
+        report: 'Báo cáo bài viết', 
+        view_related: 'Xem bài viết liên quan',
+        create: 'Tạo', create_draft: 'Tạo nháp', edit: 'Sửa', delete: 'Xóa', hide: 'Ẩn', approve: 'Duyệt', reject: 'Từ chối'
+      } 
+    },
+    medicines: { name: 'Thuốc', permissions: { view: 'Xem thông tin thuốc', create: 'Tạo mới', edit: 'Chỉnh sửa' } },
+    diseases: { name: 'Bệnh lý', permissions: { view: 'Xem thông tin bệnh lý', create: 'Tạo mới', edit: 'Chỉnh sửa' } },
     doctors: { name: 'Quản lý bác sĩ', permissions: { view: 'Xem', edit: 'Sửa', assign: 'Phân công', manage_schedule: 'Quản lý lịch' } },
     patients: { name: 'Quản lý bệnh nhân', permissions: { view: 'Xem', edit: 'Sửa' } },
-    medical_records: { name: 'Hồ sơ bệnh án', permissions: { view: 'Xem', edit: 'Sửa' } },
-    articles: { 
-      name: 'Quản lý bài viết', 
-      permissions: { 
-        view: 'Xem', 
-        create: 'Tạo', 
-        create_draft: 'Tạo nháp', 
-        edit: 'Sửa', 
-        delete: 'Xóa', 
-        hide: 'Ẩn',
-        approve: 'Duyệt', 
-        reject: 'Từ chối',
-        suggest_medicine: 'Đề xuất thuốc',
-        approve_medicine: 'Duyệt thuốc',
-        create_medicine: 'Tạo thuốc',
-        suggest_disease: 'Đề xuất bệnh lý',
-        approve_disease: 'Duyệt bệnh lý',
-        create_disease: 'Tạo bệnh lý'
-      } 
-    },
-    forum: { name: 'Diễn đàn', permissions: { view: 'Xem', reply: 'Trả lời', moderate: 'Kiểm duyệt', delete: 'Xóa' } },
-    consultations: { 
-      name: 'Tư vấn trực tuyến', 
-      permissions: { 
-        view: 'Xem', 
-        reply: 'Trả lời', 
-        assign: 'Phân công', 
-        close: 'Đóng',
-        // Bổ sung các quyền mới bạn yêu cầu:
-        create: 'Tạo lịch',
-        edit: 'Sửa lịch',
-        cancel: 'Hủy lịch',
-        approve: 'Xác nhận'
-      } 
-    },
     payments: { name: 'Thanh toán', permissions: { view: 'Xem', verify: 'Xác minh', approve: 'Duyệt', refund: 'Hoàn tiền' } },
-    system_settings: { 
-      name: 'Cài đặt hệ thống', 
-      permissions: { 
-        view: 'Xem',
-        view_audit_logs: 'Xem lịch sử chỉnh sửa',
-        edit_home: 'Quản lý trang chủ',
-        edit_about: 'Quản lý giới thiệu',
-        edit_facilities: 'Quản lý cơ sở vật chất',
-        edit_equipment: 'Quản lý trang thiết bị',
-        edit_header_footer: 'Quản lý Header/Footer',
-        edit_contact: 'Quản lý liên hệ',
-        edit_privacy: 'Quản lý chính sách bảo mật',
-        edit_terms: 'Quản lý điều khoản'
-      } 
-    },
-    services: { 
-      name: 'Dịch vụ y tế', 
-      permissions: { 
-        create: 'Tạo dịch vụ', 
-        edit: 'Sửa dịch vụ', 
-        delete: 'Xóa dịch vụ', 
-        hide: 'Ẩn/Hiện dịch vụ',
-        manage_categories: 'Quản lý danh mục' 
-      } 
-    },
-    consultation_pricing: { 
-      name: 'Gói tư vấn', 
-      permissions: { 
-        create: 'Tạo gói', 
-        edit: 'Sửa gói', 
-        delete: 'Xóa gói', 
-        hide: 'Ẩn/Hiện gói',
-        set_price: 'Định giá' 
-      } 
-    },
+    system_settings: { name: 'Cài đặt hệ thống', permissions: { view: 'Xem' } },
+    services: { name: 'Dịch vụ y tế', permissions: { view: 'Xem' } },
+    consultation_pricing: { name: 'Gói tư vấn', permissions: { view: 'Xem' } },
     staff_management: { name: 'Quản lý nhân sự', permissions: { view: 'Xem', assign_permissions: 'Phân quyền', assign_categories: 'Phân danh mục' } }
   };
+    
+    
 
   const changes = [];
   
@@ -632,16 +624,45 @@ exports.updateStaffPermissions = async (req, res) => {
 
     // Cập nhật permissions
     if (permissions !== undefined) {
-      const permissionChanges = getPermissionChanges(oldPermissions, permissions);
+      // 🛡️ BƯỚC BẢO MẬT TUYỆT ĐỐI: Lấy danh sách module được phép của phòng ban này
+      const currentDept = department || staff.department;
+      const currentRank = rank || staff.rank;
+      const allowedTemplate = getPermissionsTemplate(currentDept, currentRank);
+      const allowedModules = Object.keys(allowedTemplate); // Chứa các quyền chuẩn, VD Lâm sàng chỉ có: appointments, patients...
+
+      const sanitizedPermissions = {};
+      if (typeof permissions === 'object' && permissions !== null) {
+        for (const [module, actions] of Object.entries(permissions)) {
+          // 👉 BƯỚC CHẶN 1: Kẻ xâm nhập! Nếu module không thuộc phòng ban này -> Đá ra ngoài ngay lập tức
+          if (!allowedModules.includes(module)) {
+            continue; 
+          }
+
+          // 👉 BƯỚC CHẶN 2: Lọc rác (false, rỗng) như cũ
+          if (Array.isArray(actions)) {
+            const validActions = actions.filter(action => 
+              action && typeof action === 'string' && action.trim() !== '' && action !== 'false' && action !== 'off'
+            );
+            if (validActions.length > 0) {
+              sanitizedPermissions[module] = validActions;
+            }
+          } else if (actions === true || actions === 'true') {
+             sanitizedPermissions[module] = true;
+          } else if (typeof actions === 'object' && actions !== null && Object.keys(actions).length > 0) {
+             sanitizedPermissions[module] = actions;
+          }
+        }
+      }
+
+      const permissionChanges = getPermissionChanges(oldPermissions, sanitizedPermissions);
       
       console.log('[updateStaffPermissions] Old Permissions:', JSON.stringify(oldPermissions, null, 2));
-      console.log('[updateStaffPermissions] New Permissions:', JSON.stringify(permissions, null, 2));
-      console.log('[updateStaffPermissions] Permission Changes:', permissionChanges);
+      console.log('[updateStaffPermissions] New (Sanitized & Verified) Permissions:', JSON.stringify(sanitizedPermissions, null, 2));
       
-      staff.permissions = permissions;
+      // Lưu mảng đã được làm sạch và xác thực 100% vào Database
+      staff.permissions = sanitizedPermissions;
       hasChanges = true;
       
-      // Lưu chi tiết thay đổi permissions
       if (permissionChanges.length > 0) {
         auditDetails.permission_changes = permissionChanges;
       }
@@ -667,6 +688,10 @@ exports.updateStaffPermissions = async (req, res) => {
     }
 
     await staff.save();
+
+    // Xóa cache authMiddleware để staff nhận quyền mới ngay lập tức
+    const { clearUserCache } = require('../middleware/authMiddleware');
+    clearUserCache(staff.user_id);
 
     // Log audit trail nếu có thay đổi
     if (hasChanges) {
@@ -1155,65 +1180,3 @@ exports.getStaffAuditStats = async (req, res) => {
   
 };
 
-/**
- * Cập nhật thông tin nhân viên (Phân công phòng ban, cấp bậc, quản lý bác sĩ)
- * PUT /api/staff/:id
- */
-exports.updateStaff = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { 
-      department, 
-      rank, 
-      manager_id, 
-      managed_doctor_ids, // <--- Nhận mảng ID từ Frontend gửi lên
-      scopes,
-      permissions
-    } = req.body;
-
-    const staff = await models.Staff.findByPk(id);
-    if (!staff) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy nhân viên' });
-    }
-
-    // 1. Cập nhật thông tin cơ bản
-    staff.department = department;
-    staff.rank = rank;
-    staff.manager_id = manager_id || null;
-    staff.scopes = scopes || staff.scopes;
-    staff.permissions = permissions || staff.permissions;
-
-    // 2. [QUAN TRỌNG] Xử lý lưu danh sách bác sĩ quản lý
-    // Frontend gửi lên mảng [1, 2, 3] -> Backend lưu JSON { "doctor_ids": [1, 2, 3] }
-    if (managed_doctor_ids) {
-      staff.managed_doctors = { 
-        doctor_ids: Array.isArray(managed_doctor_ids) ? managed_doctor_ids : [] 
-      };
-    }
-
-    await staff.save();
-
-    // Log audit
-    await models.AuditLog.create({
-      user_id: req.user.id,
-      action_type: 'UPDATE',
-      target_type: 'Staff',
-      target_id: staff.id,
-      description: `Cập nhật nhân viên ${staff.code}: rank=${rank}, dept=${department}, managed_docs=${managed_doctor_ids?.length || 0}`
-    });
-
-    res.json({
-      success: true,
-      message: 'Cập nhật nhân viên thành công',
-      data: staff
-    });
-
-  } catch (error) {
-    console.error('ERROR updateStaff:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Lỗi khi cập nhật nhân viên',
-      error: error.message
-    });
-  }
-};

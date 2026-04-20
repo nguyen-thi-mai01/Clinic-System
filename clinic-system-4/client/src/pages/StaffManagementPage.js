@@ -34,26 +34,39 @@ const DEPARTMENTS = {
 };
 
 // === PERMISSIONS MODULES WITH DESCRIPTIONS ===
+// === PERMISSIONS MODULES WITH DESCRIPTIONS ===
+// === PERMISSIONS MODULES WITH DESCRIPTIONS ===
+// === PERMISSIONS MODULES WITH DESCRIPTIONS ===
 const PERMISSION_MODULES = {
   work_shift: {
-    name: 'Quản lý lịch làm việc',
+    name: 'Lịch làm việc (Lịch của tôi)',
     icon: <FaCalendarAlt />,
     permissions: [
-      { key: 'view_doctor_schedule', label: 'Xem lịch bác sĩ', description: 'Chỉ cho phép xem lịch làm việc của bác sĩ (CSKH)' },
-      { key: 'approve_shift', label: 'Phê duyệt lịch làm việc', description: 'Phê duyệt, xác nhận lịch làm việc của nhân viên/phòng ban', onlyFor: ['admin', 'manager', 'clinical', 'system', 'finance'] },
-      { key: 'approve_leave', label: 'Phê duyệt nghỉ phép', description: 'Phê duyệt, xác nhận đơn nghỉ phép của nhân viên', onlyFor: ['admin', 'manager', 'clinical', 'system', 'finance'] },
-      { key: 'approve_overtime', label: 'Phê duyệt tăng ca', description: 'Phê duyệt, xác nhận đơn tăng ca của nhân viên', onlyFor: ['admin', 'manager', 'clinical', 'system', 'finance'] }
+      { key: 'view_personal', label: 'Xem lịch làm việc cá nhân', description: 'Xem lịch làm việc cá nhân' },
+      { key: 'view_doctors', label: 'Xem lịch làm việc của bác sĩ', description: 'Xem lịch làm việc của bác sĩ quản lý' },
+      { key: 'register_shift', label: 'Đăng ký lịch làm việc', description: 'Đăng ký ca làm việc' },
+      { key: 'register_leave', label: 'Đăng ký nghỉ phép', description: 'Tạo đơn xin nghỉ phép' },
+      { key: 'register_overtime', label: 'Đăng kí tăng ca', description: 'Tạo đơn xin tăng ca' },
+      { key: 'approve_shift', label: 'Phê duyệt lịch làm việc', description: 'Phê duyệt ca làm việc (Manager)', allowedRanks: ['manager', 'admin'] },
+      { key: 'approve_leave', label: 'Phê duyệt nghỉ phép', description: 'Phê duyệt đơn nghỉ (Manager)', allowedRanks: ['manager', 'admin'] },
+      { key: 'approve_overtime', label: 'Phê duyệt tăng ca', description: 'Phê duyệt đơn tăng ca (Manager)', allowedRanks: ['manager', 'admin'] }
     ]
   },
   appointments: {
     name: 'Quản lý lịch hẹn',
     icon: <FaClipboardList />,
     permissions: [
-      { key: 'view', label: 'Xem', description: 'Xem danh sách lịch hẹn' },
-      { key: 'create', label: 'Tạo', description: 'Đặt lịch hẹn cho bệnh nhân' },
-      { key: 'edit', label: 'Sửa', description: 'Chỉnh sửa thông tin lịch hẹn' },
-      { key: 'cancel', label: 'Hủy', description: 'Hủy lịch hẹn' },
-      { key: 'approve', label: 'Xác nhận', description: 'Xác nhận lịch hẹn' }
+      { key: 'view', label: 'Xem lịch hẹn', description: 'Xem danh sách lịch hẹn' },
+      { key: 'create', label: 'Tạo mới', description: 'Đặt lịch hẹn cho bệnh nhân' },
+      { key: 'edit', label: 'Chỉnh sửa', description: 'Chỉnh sửa thông tin lịch hẹn' },
+      { key: 'cancel', label: 'Huỷ lịch hẹn', description: 'Hủy lịch hẹn của bệnh nhân' },
+      { key: 'reject', label: 'Từ chối lịch hẹn', description: 'Từ chối yêu cầu đặt lịch mới' },
+      { key: 'approve', label: 'Xác nhận lịch hẹn', description: 'Xác nhận lịch hẹn hợp lệ' },
+      { key: 'verify_payment', label: 'Xác nhận thanh toán tại quầy', description: 'Xác nhận tiền mặt tại quầy' },
+      { key: 'update_status', label: 'Cập nhật trạng thái lịch hẹn', description: 'Đổi trạng thái check-in, khám xong' },
+      { key: 'resend_code', label: 'Cấp lại mã tra cứu', description: 'Gửi lại mã tra cứu cho khách' },
+      { key: 'view_reviews', label: 'Xem đánh giá', description: 'Xem feedback từ bệnh nhân' },
+      { key: 'assign_doctor', label: 'Phân công bác sĩ', description: 'Chỉ định bác sĩ khám', allowedRanks: ['manager', 'admin'] }
     ]
   },
   doctors: {
@@ -62,8 +75,8 @@ const PERMISSION_MODULES = {
     permissions: [
       { key: 'view', label: 'Xem', description: 'Xem danh sách bác sĩ' },
       { key: 'edit', label: 'Sửa', description: 'Chỉnh sửa thông tin bác sĩ' },
-      { key: 'assign', label: 'Phân công', description: 'Phân công bác sĩ cho ca khám' },
-      { key: 'manage_schedule', label: 'Quản lý lịch', description: 'Quản lý lịch làm việc bác sĩ' }
+      { key: 'manage_schedule', label: 'Quản lý lịch', description: 'Quản lý lịch làm việc bác sĩ' },
+      { key: 'assign', label: 'Phân công', description: 'Phân công bác sĩ cho ca khám', allowedRanks: ['manager', 'admin'] }
     ]
   },
   patients: {
@@ -78,50 +91,56 @@ const PERMISSION_MODULES = {
     name: 'Hồ sơ bệnh án',
     icon: <FaFileAlt />,
     permissions: [
-      { key: 'view', label: 'Xem', description: 'Xem hồ sơ bệnh án' },
-      { key: 'edit', label: 'Sửa', description: 'Chỉnh sửa hồ sơ bệnh án' }
+      { key: 'view', label: 'Xem hồ sơ', description: 'Xem hồ sơ bệnh án' },
+      { key: 'edit', label: 'Cập nhật hồ sơ y tế', description: 'Sửa nội dung bệnh án' },
+      { key: 'edit_vitals', label: 'Sửa chỉ số sinh tồn', description: 'Cập nhật HA, nhịp tim...' },
+      { key: 'create', label: 'Tạo mới', description: 'Tạo hồ sơ bệnh án ban đầu' }
     ]
   },
   articles: {
     name: 'Quản lý bài viết',
     icon: <FaNewspaper />,
     permissions: [
-      { key: 'view', label: 'Xem', description: 'Xem danh sách bài viết (Staff chỉ xem của mình, Manager xem tất cả)' },
+      { key: 'view', label: 'Xem', description: 'Xem danh sách bài viết' },
       { key: 'create', label: 'Tạo', description: 'Viết bài mới' },
       { key: 'create_draft', label: 'Tạo nháp', description: 'Tạo bài viết nháp' },
-      { key: 'edit', label: 'Sửa', description: 'Chỉnh sửa bài viết (của người khác nếu là Manager)' },
+      { key: 'edit', label: 'Sửa', description: 'Chỉnh sửa bài viết' },
       { key: 'delete', label: 'Xóa', description: 'Xóa bài viết' },
       { key: 'hide', label: 'Ẩn', description: 'Ẩn/Hiện bài viết' },
-      { key: 'approve', label: 'Duyệt', description: 'Duyệt bài viết + nhận thông báo bài pending' },
-      { key: 'reject', label: 'Từ chối', description: 'Từ chối bài viết' },
-      { key: 'suggest_medicine', label: 'Đề xuất thuốc', description: 'Đề xuất thêm thuốc mới vào hệ thống' },
-      { key: 'approve_medicine', label: 'Duyệt thuốc', description: 'Phê duyệt đề xuất thuốc (Manager)' },
-      { key: 'create_medicine', label: 'Tạo thuốc', description: 'Tạo thuốc mới trực tiếp (Manager)' },
-      { key: 'suggest_disease', label: 'Đề xuất bệnh lý', description: 'Đề xuất thêm bệnh lý mới vào hệ thống' },
-      { key: 'approve_disease', label: 'Duyệt bệnh lý', description: 'Phê duyệt đề xuất bệnh lý (Manager)' },
-      { key: 'create_disease', label: 'Tạo bệnh lý', description: 'Tạo bệnh lý mới trực tiếp (Manager)' }
+      { key: 'approve', label: 'Duyệt', description: 'Duyệt bài viết' },
+      { key: 'reject', label: 'Từ chối', description: 'Từ chối bài viết' }
     ]
   },
   forum: {
     name: 'Diễn đàn',
     icon: <FaComments />,
     permissions: [
-      { key: 'create_topic', label: 'Tạo topic', description: 'Tạo chủ đề mới trong diễn đàn - Manager Content/CSKH và Admin' },
-      { key: 'edit_topic', label: 'Sửa topic', description: 'Chỉnh sửa thông tin topic (tên, mô tả, cấu hình) - Manager và Admin' },
-      { key: 'toggle_topic', label: 'Ẩn/hiện topic', description: 'Thay đổi trạng thái hiển thị của topic - Manager và Admin' },
-      { key: 'delete_topic', label: 'Xóa topic', description: 'Xóa topic (soft delete) - Chỉ Admin và Manager cấp cao' },
-      { key: 'moderate_questions', label: 'Kiểm duyệt câu hỏi', description: 'Cho phép staff được phân công làm moderator để phê duyệt, ẩn, xóa câu hỏi và xử lý báo cáo trong các topic được chỉ định. Staff có quyền này sẽ xuất hiện trong danh sách khi Admin/Manager tạo topic và chọn moderator.' }
+      { key: 'view_questions', label: 'Xem danh sách câu hỏi', description: 'Hiển thị các câu hỏi của bệnh nhân' },
+      { key: 'create_question', label: 'Tạo câu hỏi', description: 'Đăng tải nội dung/câu hỏi mới' },
+      { key: 'delete_question', label: 'Xoá câu hỏi', description: 'Xoá vĩnh viễn câu hỏi' },
+      { key: 'hide_question', label: 'Ẩn câu hỏi', description: 'Chuyển câu hỏi về trạng thái ẩn' },
+      { key: 'comment_question', label: 'Bình luận câu hỏi', description: 'Đăng câu trả lời/bình luận' },
+      { key: 'save_question', label: 'Lưu câu hỏi', description: 'Lưu vào mục đánh dấu' },
+      { key: 'interact_question', label: 'Tương tác câu hỏi', description: 'Thả tim, vote hữu ích' },
+      { key: 'report_question', label: 'Báo cáo câu hỏi', description: 'Đánh dấu spam, vi phạm' },
+      { key: 'search_question', label: 'Tìm kiếm câu hỏi', description: 'Sử dụng bộ lọc và tìm kiếm' },
+      { key: 'moderate_questions', label: 'Kiểm duyệt', description: 'Toàn quyền kiểm duyệt', allowedRanks: ['manager', 'admin'] }
     ]
   },
   consultations: {
     name: 'Tư vấn trực tuyến',
     icon: <FaLightbulb />,
     permissions: [
-      { key: 'view', label: 'Xem', description: 'Xem danh sách lịch tư vấn của bác sĩ' },
-      { key: 'create', label: 'Tạo', description: 'Tạo lịch tư vấn mới cho bác sĩ' },
-      { key: 'edit', label: 'Sửa', description: 'Chỉnh sửa thông tin lịch tư vấn' },
-      { key: 'cancel', label: 'Hủy', description: 'Hủy lịch tư vấn' },
-      { key: 'approve', label: 'Xác nhận', description: 'Xác nhận/Phê duyệt lịch tư vấn' }
+      { key: 'view', label: 'Xem danh sách tư vấn', description: 'Xem lịch sử và danh sách tư vấn' },
+      { key: 'notify_time', label: 'Nhận thông báo đến giờ tư vấn', description: 'Nhận alert khi sắp tới ca' },
+      { key: 'monitor', label: 'Giám sát tư vấn', description: 'Giám sát luồng hoạt động chat/video' },
+      { key: 'create', label: 'Tạo lịch', description: 'Tạo lịch tư vấn mới' },
+      { key: 'edit', label: 'Sửa lịch', description: 'Chỉnh sửa thông tin lịch tư vấn' },
+      { key: 'cancel', label: 'Từ chối / Hủy lịch', description: 'Hủy lịch tư vấn của bệnh nhân' },
+      { key: 'approve', label: 'Xác nhận lịch', description: 'Phê duyệt lịch tư vấn' },
+      { key: 'assign', label: 'Phân công', description: 'Chỉ định bác sĩ tư vấn', allowedRanks: ['manager', 'admin'] },
+      { key: 'close', label: 'Đóng phòng tư vấn', description: 'Kết thúc phiên tư vấn', allowedRanks: ['manager', 'admin'] },
+      { key: 'reply', label: 'Trả lời tư vấn', description: 'Trả lời trực tiếp (CSKH)', allowedDepts: ['support'] }
     ]
   },
   payments: {
@@ -140,14 +159,14 @@ const PERMISSION_MODULES = {
     permissions: [
       { key: 'view', label: 'Xem', description: 'Xem cài đặt hệ thống' },
       { key: 'view_audit_logs', label: 'Xem lịch sử chỉnh sửa', description: 'Xem logs thay đổi nội dung trang web' },
-      { key: 'edit_home', label: 'Quản lý Trang chủ', description: 'Chỉnh sửa nội dung trang chủ (Banner, Features, Statistics)' },
-      { key: 'edit_about', label: 'Quản lý Giới thiệu', description: 'Chỉnh sửa trang giới thiệu (Mission, Vision, Team)' },
+      { key: 'edit_home', label: 'Quản lý Trang chủ', description: 'Chỉnh sửa nội dung trang chủ' },
+      { key: 'edit_about', label: 'Quản lý Giới thiệu', description: 'Chỉnh sửa trang giới thiệu' },
       { key: 'edit_facilities', label: 'Quản lý Cơ sở vật chất', description: 'Quản lý thông tin cơ sở vật chất' },
       { key: 'edit_equipment', label: 'Quản lý Trang thiết bị', description: 'Quản lý thông tin thiết bị y tế' },
       { key: 'edit_header_footer', label: 'Quản lý Header/Footer/Navbar', description: 'Chỉnh sửa thanh điều hướng, logo, footer' },
       { key: 'edit_contact', label: 'Quản lý Liên hệ', description: 'Cập nhật thông tin liên hệ, địa chỉ, bản đồ' },
-      { key: 'edit_privacy', label: 'Quản lý Chính sách bảo mật', description: 'Chỉnh sửa chính sách bảo mật, thu thập dữ liệu' },
-      { key: 'edit_terms', label: 'Quản lý Điều khoản', description: 'Chỉnh sửa điều khoản sử dụng, quy định' }
+      { key: 'edit_privacy', label: 'Quản lý Chính sách bảo mật', description: 'Chỉnh sửa chính sách bảo mật' },
+      { key: 'edit_terms', label: 'Quản lý Điều khoản', description: 'Chỉnh sửa điều khoản sử dụng' }
     ]
   },
   services: {
@@ -191,15 +210,34 @@ const PERMISSION_MODULES = {
       { key: 'assign_permissions', label: 'Phân quyền', description: 'Phân quyền cho nhân viên' },
       { key: 'assign_categories', label: 'Phân danh mục', description: 'Phân công danh mục quản lý' }
     ]
+  },
+  consultation_realtime: {
+    name: 'Giám sát Chat Realtime',
+    icon: <FaTools />,
+    permissions: [
+      { key: 'monitor', label: 'Giám sát', description: 'Giám sát hoạt động và lỗi hệ thống chat realtime' },
+      { key: 'resolve_errors', label: 'Xử lý sự cố', description: 'Quản lý và xử lý các sự cố chat' }
+    ]
+  },
+  video_call: {
+    name: 'Giám sát Video Call',
+    icon: <FaHeadset />,
+    permissions: [
+      { key: 'monitor', label: 'Giám sát', description: 'Giám sát hoạt động và lỗi phòng video call' },
+      { key: 'resolve_errors', label: 'Xử lý sự cố', description: 'Quản lý và xử lý các sự cố video call' }
+    ]
   }
 };
 
-// === DEPARTMENT MODULE PERMISSIONS MAPPING ===
+// === DEPARTMENT MODULE ACCESS MAPPING ===
 // Định nghĩa department nào được phép quản lý module nào
+// === DEPARTMENT MODULE ACCESS MAPPING ===
+// === DEPARTMENT MODULE ACCESS MAPPING ===
 const DEPARTMENT_MODULE_ACCESS = {
-  system: ['work_shift', 'system_settings', 'services', 'service_categories', 'consultation_pricing', 'staff_management'],
-  clinical: ['work_shift', 'appointments', 'doctors', 'patients', 'medical_records', 'consultations', 'services', 'service_categories', 'system_settings'],
-  support: ['work_shift', 'consultations', 'consultation_pricing', 'forum', 'appointments', 'services', 'system_settings'],
+  system: ['system_settings', 'staff_management', 'consultation_realtime', 'video_call'],
+  // XÓA 'doctors' khỏi mảng clinical
+  clinical: ['work_shift', 'appointments', 'medical_records', 'consultations', 'schedule', 'medicines', 'diseases'],
+  support: ['work_shift', 'consultations', 'consultation_pricing', 'forum', 'appointments', 'patients'],
   finance: ['work_shift', 'payments', 'appointments'],
   content: ['work_shift', 'articles', 'forum'],
   BGD: [] 
@@ -635,6 +673,22 @@ const StaffManagementPage = () => {
     
     if (userData.role === 'staff') {
       loadCurrentStaffInfo();
+      // Nếu staff có quyền staff_management → load thêm data phòng ban của mình
+      const perms = userData?.role_info?.permissions ||
+                    userData?.staff?.permissions ||
+                    userData?.roleData?.permissions || {};
+      const staffMgmt = perms['staff_management'];
+      const hasStaffMgmt = Array.isArray(staffMgmt)
+        ? staffMgmt.includes('view') || staffMgmt.includes('assign_permissions')
+        : staffMgmt?.view === true || staffMgmt?.assign_permissions === true;
+      if (hasStaffMgmt) {
+        loadDepartmentStats();
+        // Load phòng ban của staff (sẽ được set sau khi currentStaff load xong)
+        const dept = userData?.role_info?.department ||
+                     userData?.staff?.department ||
+                     userData?.roleData?.department;
+        if (dept) loadStaffByDepartment(dept);
+      }
     } else if (userData.role === 'admin') {
       loadDepartmentStats();
       loadAllStaff();
@@ -645,10 +699,15 @@ const StaffManagementPage = () => {
     loadAllDoctors();
   }, []);
 
-  // Auto-select department for staff manager
+  // Auto-select department for staff manager / staff có quyền staff_management
   useEffect(() => {
     if (currentStaff && currentStaff.department) {
       setActiveDepartment(currentStaff.department);
+      // Load staff của phòng ban nếu chưa có
+      if (!staffByDepartment[currentStaff.department] ||
+          staffByDepartment[currentStaff.department].length === 0) {
+        loadStaffByDepartment(currentStaff.department);
+      }
     }
   }, [currentStaff]);
 
@@ -817,8 +876,22 @@ const StaffManagementPage = () => {
   const canManage = useMemo(() => {
     if (!user) return false;
     if (user.role === 'admin') return true;
-    if (user.role === 'staff' && currentStaff?.rank === 'manager') {
-      return currentStaff.department === activeDepartment;
+    if (user.role === 'staff') {
+      // Manager của đúng phòng ban
+      if (currentStaff?.rank === 'manager' && currentStaff.department === activeDepartment) {
+        return true;
+      }
+      // Staff thường có quyền assign_permissions (VD: Hệ thống & IT)
+      const perms = user?.role_info?.permissions ||
+                    user?.staff?.permissions ||
+                    user?.roleData?.permissions || {};
+      const staffMgmt = perms['staff_management'];
+      const hasAssignPerm = Array.isArray(staffMgmt)
+        ? staffMgmt.includes('assign_permissions')
+        : staffMgmt?.assign_permissions === true;
+      if (hasAssignPerm && currentStaff?.department === activeDepartment) {
+        return true;
+      }
     }
     return false;
   }, [user, currentStaff, activeDepartment]);
@@ -1082,8 +1155,15 @@ const StaffManagementPage = () => {
             </button>
             <div style={{width: 1, height: 20, background: '#e0e0e0', margin: '0 8px'}}></div>
             {Object.entries(DEPARTMENTS).map(([key, dept]) => {
-              const deptColor = departmentColors[key] || '#4CAF50';
-              const isActive = activeDepartment === key;
+                // Staff thường chỉ thấy tab phòng ban của mình
+                if (user?.role === 'staff' && currentStaff?.rank !== 'manager') {
+                  if (key !== currentStaff?.department) return null;
+                }
+                const isActive = activeDepartment === key;
+                
+                // THÊM DÒNG NÀY ĐỂ ĐỊNH NGHĨA MÀU CHO PHÒNG BAN:
+                const deptColor = departmentColors[key] || '#4CAF50'; 
+
               return (
                 <button 
                     key={key}
@@ -1128,19 +1208,34 @@ const StaffManagementPage = () => {
         )}
         
         {user?.role === 'staff' && currentStaff && (
-          <button 
-              className="dept-tab active"
-              style={{
-                cursor: 'default',
-                backgroundColor: `${departmentColors[currentStaff.department] || '#4CAF50'}20`,
-                color: departmentColors[currentStaff.department] || '#4CAF50',
-                borderBottom: `3px solid ${departmentColors[currentStaff.department] || '#4CAF50'}`,
-                fontWeight: 600
-              }}
-              data-dept={currentStaff.department}
-          >
-              {DEPARTMENTS[currentStaff.department]?.icon} {DEPARTMENTS[currentStaff.department]?.name}
-          </button>
+          <>
+            <button 
+                className={`dept-tab ${activeDepartment === currentStaff.department ? 'active' : ''}`}
+                onClick={() => setActiveDepartment(currentStaff.department)}
+                style={activeDepartment === currentStaff.department ? {
+                  backgroundColor: `${departmentColors[currentStaff.department] || '#4CAF50'}20`,
+                  color: departmentColors[currentStaff.department] || '#4CAF50',
+                  borderBottom: `3px solid ${departmentColors[currentStaff.department] || '#4CAF50'}`,
+                  fontWeight: 600
+                } : {}}
+                data-dept={currentStaff.department}
+            >
+                {DEPARTMENTS[currentStaff.department]?.icon} {DEPARTMENTS[currentStaff.department]?.name}
+            </button>
+            <div style={{width: 1, height: 20, background: '#e0e0e0', margin: '0 8px'}}></div>
+            <button 
+                className={`dept-tab ${activeDepartment === 'assignment' ? 'active' : ''}`}
+                onClick={() => setActiveDepartment('assignment')}
+            >
+                <FaExchangeAlt /> Phân ban
+            </button>
+            <button 
+                className={`dept-tab ${activeDepartment === 'history' ? 'active' : ''}`}
+                onClick={() => setActiveDepartment('history')}
+            >
+                <FaChartLine /> Lịch sử
+            </button>
+          </>
         )}
       </div>
 
@@ -1333,145 +1428,236 @@ const StaffManagementPage = () => {
                                       </div>
                                     )}
                                     
-                                    {/* Permission Modules Grid */}
-                                    <div style={{display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '500px', overflowY: 'auto', paddingRight: '8px'}}>
-                                      {Object.entries(PERMISSION_MODULES).map(([moduleKey, module]) => {
-                                        // Kiểm tra xem department này có được phép quản lý module này không
-                                        const staffDepartment = selectedStaff.department;
-                                        const allowedModules = DEPARTMENT_MODULE_ACCESS[staffDepartment] || [];
-                                        
-                                        // Admin có tất cả quyền, hoặc module phải nằm trong danh sách được phép của department
-                                        if (selectedStaff.rank !== 'admin' && !allowedModules.includes(moduleKey)) {
-                                          return null;
-                                        }
-                                        
-                                        // Lấy permissions hiện tại của module
-                                        const modulePermissions = tempPermissions[moduleKey];
-                                        
-                                        return (
-                                          <div key={moduleKey} className="permission-module" style={{
-                                            background: '#FAFAFA',
-                                            border: '1px solid #E0E0E0',
-                                            borderRadius: '8px',
-                                            padding: '16px'
-                                          }}>
-                                            {/* Module Header + Check all */}
-                                            <div style={{display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px', paddingBottom: '10px', borderBottom: '2px solid #E0E0E0'}}>
-                                              <span style={{fontSize: '20px', color: '#4CAF50'}}>{module.icon}</span>
-                                              <h5 style={{margin: 0, fontSize: '14px', fontWeight: 600, color: '#333'}}>{module.name}</h5>
-                                              <label style={{marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 500, cursor: 'pointer'}}>
-                                                <input
-                                                  type="checkbox"
-                                                  checked={Array.isArray(modulePermissions) && modulePermissions.length === module.permissions.length}
-                                                  indeterminate={Array.isArray(modulePermissions) && modulePermissions.length > 0 && modulePermissions.length < module.permissions.length}
-                                                  onChange={e => {
-                                                    if (e.target.checked) {
-                                                      setTempPermissions({
-                                                        ...tempPermissions,
-                                                        [moduleKey]: module.permissions.map(p => p.key)
-                                                      });
-                                                    } else {
-                                                      setTempPermissions({
-                                                        ...tempPermissions,
-                                                        [moduleKey]: []
-                                                      });
-                                                    }
-                                                  }}
-                                                  style={{marginRight: 4}}
-                                                />
-                                                Bật/tắt tất cả
-                                              </label>
-                                            </div>
-                                            
-                                            {/* Thêm ghi chú đặc biệt cho module Forum */}
-                                            {moduleKey === 'forum' && (
-                                              <div style={{
-                                                background: '#FFF3E0',
-                                                border: '1px solid #FFB74D',
-                                                borderRadius: '6px',
-                                                padding: '10px',
-                                                marginBottom: '12px',
-                                                fontSize: '12px',
-                                                color: '#E65100'
+                                    {/* Permission Modules Grid — Group theo phòng ban liên quan */}
+                                    <div style={{display: 'flex', flexDirection: 'column', gap: '28px', maxHeight: '500px', overflowY: 'auto', paddingRight: '8px'}}>
+                                      
+                                      {/* Định nghĩa group: phòng ban nào chứa module nào */}
+                                      {(() => {
+                                        const MODULE_GROUPS = [
+                                          {
+                                            dept: 'clinical',
+                                            label: 'Vận hành lâm sàng',
+                                            // ĐÃ XÓA 'patients' khỏi mảng này
+                                            modules: ['appointments', 'medical_records', 'consultations', 'schedule', 'work_shift']
+                                          },
+                                          {
+                                            dept: 'system',
+                                            label: 'Hệ thống & IT',
+                                            modules: ['system_settings', 'staff_management', 'consultation_realtime', 'video_call']
+                                          },
+                                          {
+                                            dept: 'support',
+                                            label: 'Chăm sóc khách hàng',
+                                            // Thêm 'patients' vào support nếu muốn hiển thị cho CSKH
+                                            modules: ['consultations', 'consultation_pricing', 'forum', 'appointments', 'work_shift', 'patients']
+                                          },
+                                          {
+                                            dept: 'finance',
+                                            label: 'Tài chính kế toán',
+                                            modules: ['payments', 'appointments', 'work_shift']
+                                          },
+                                          {
+                                            dept: 'content',
+                                            label: 'Nội dung & Truyền thông',
+                                            modules: ['articles', 'forum', 'work_shift']
+                                          }
+                                        ];
+
+                                        // Chỉ hiển thị group thuộc phòng ban của nhân viên + group 'all'
+                                        // Chỉ hiển thị đúng group của phòng ban nhân viên
+                                        const staffDept = selectedStaff?.department;
+                                        const filteredGroups = MODULE_GROUPS.filter(
+                                          g => g.dept === staffDept
+                                        );
+
+                                        return filteredGroups.map(group => (
+                                          <div key={group.dept}>
+                                            {/* Group Header */}
+                                            <div style={{
+                                              display: 'flex',
+                                              alignItems: 'center',
+                                              gap: '8px',
+                                              marginBottom: '12px',
+                                              paddingBottom: '8px',
+                                              borderBottom: '2px solid #E8F5E9'
+                                            }}>
+                                              <span style={{
+                                                background: '#4CAF50',
+                                                color: 'white',
+                                                fontSize: '11px',
+                                                fontWeight: 700,
+                                                padding: '3px 10px',
+                                                borderRadius: '12px',
+                                                textTransform: 'uppercase',
+                                                letterSpacing: '0.5px'
                                               }}>
-                                                <strong>📌 Lưu ý về Diễn đàn:</strong>
-                                                <ul style={{ margin: '6px 0 0 0', paddingLeft: '20px' }}>
-                                                  <li>Chỉ phòng <strong>Content</strong> và <strong>CSKH</strong> quản lý diễn đàn (do thông tin y tế nhạy cảm)</li>
-                                                  <li>Người có quyền <strong>assign_moderators</strong> sẽ chỉ định 2 moderator cho mỗi topic</li>
-                                                  <li><strong>Moderator được chỉ định</strong> sẽ: duyệt bài đăng mới + xử lý báo cáo trong topic của họ</li>
-                                                  <li>Có ít nhất 1 trong 5 quyền → truy cập được trang Quản lý diễn đàn</li>
-                                                </ul>
-                                              </div>
-                                            )}
-                                            
-                                            {/* Permissions Grid */}
-                                            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px'}}>
-                                              {module.permissions.map(perm => {
-                                                // Không auto-check cứng nữa, chỉ check nếu có trong modulePermissions
-                                                const hasPermission = Array.isArray(modulePermissions) 
-                                                  ? modulePermissions.includes(perm.key)
-                                                  : false;
-                                                
+                                                {group.label}
+                                              </span>
+                                            </div>
+
+                                            {/* Modules trong group này */}
+                                            <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
+                                              {group.modules.map(moduleKey => {
+                                                const module = PERMISSION_MODULES[moduleKey];
+                                                if (!module) return null;
+
+                                                // Lấy permissions hiện tại của module
+                                                const modulePermissions = tempPermissions[moduleKey];
+
+                                                // Xác định đây có phải module "chính" của phòng ban nhân viên không
+                                                // Xác định đây có phải module "chính" của phòng ban nhân viên không
+                                                // Xác định đây có phải module "chính" của phòng ban nhân viên không
+                                                const staffDepartment = selectedStaff.department;
+                                                const allowedModules = DEPARTMENT_MODULE_ACCESS[staffDepartment] || [];
+                                                const isPrimary = selectedStaff.rank === 'admin' || allowedModules.includes(moduleKey);
+
+                                                // --- LỌC QUYỀN TRƯỚC KHI RENDER ---
+                                                const visiblePermissions = module.permissions.filter(perm => {
+                                                  // 1. Loại bỏ quyền không thuộc phòng ban (Ví dụ: Trả lời tư vấn chỉ cho CSKH)
+                                                  if (perm.allowedDepts && !perm.allowedDepts.includes(selectedStaff.department)) return false;
+                                                  // 2. Loại bỏ quyền của Quản lý nếu nhân viên chỉ là Staff (Phê duyệt, phân công)
+                                                  if (perm.allowedRanks && !perm.allowedRanks.includes(selectedStaff.rank)) return false;
+                                                  return true;
+                                                });
+
+                                                // Ẩn module nếu không có quyền nào hiển thị cho nhân viên này
+                                                if (visiblePermissions.length === 0) return null;
+
+                                                // Kiểm tra trạng thái "Check All" dựa trên các quyền ĐANG HIỂN THỊ
+                                                const isAllChecked = Array.isArray(modulePermissions) && 
+                                                  visiblePermissions.length > 0 &&
+                                                  visiblePermissions.every(p => modulePermissions.includes(p.key));
+
                                                 return (
-                                                  <div 
-                                                    key={perm.key}
-                                                    onClick={() => {
-                                                      // Không cho chỉnh sửa nếu là admin
-                                                      if (selectedStaff.rank === 'admin') return;
-                                                      // Nếu module chưa có permissions array, khởi tạo mới
-                                                      if (!modulePermissions || !Array.isArray(modulePermissions)) {
-                                                        setTempPermissions({...tempPermissions, [moduleKey]: [perm.key]});
-                                                      } else {
-                                                        const newPerms = hasPermission
-                                                          ? modulePermissions.filter(p => p !== perm.key)
-                                                          : [...modulePermissions, perm.key];
-                                                        setTempPermissions({...tempPermissions, [moduleKey]: newPerms});
-                                                      }
-                                                    }}
-                                                    style={{
-                                                      background: hasPermission ? '#E8F5E9' : 'white',
-                                                      border: hasPermission ? '2px solid #4CAF50' : '1px solid #E0E0E0',
-                                                      borderRadius: '6px',
-                                                      padding: '12px',
-                                                      cursor: (selectedStaff.rank === 'admin' || (moduleKey === 'forum' && selectedStaff.rank === 'manager' && (selectedStaff.department === 'support' || selectedStaff.department === 'content'))) ? 'not-allowed' : 'pointer',
-                                                      transition: 'all 0.2s',
-                                                      position: 'relative',
-                                                      opacity: selectedStaff.rank === 'admin' ? 0.7 : 1
-                                                    }}
-                                                    className="permission-card"
-                                                  >
-                                                    {/* Checkbox Icon */}
-                                                    <div style={{
-                                                      position: 'absolute',
-                                                      top: '8px',
-                                                      right: '8px',
-                                                      width: '18px',
-                                                      height: '18px',
-                                                      borderRadius: '4px',
-                                                      border: hasPermission ? '2px solid #4CAF50' : '2px solid #CCC',
-                                                      background: hasPermission ? '#4CAF50' : 'white',
-                                                      display: 'flex',
-                                                      alignItems: 'center',
-                                                      justifyContent: 'center',
-                                                      color: 'white',
-                                                      fontSize: '12px'
-                                                    }}>
-                                                      {hasPermission && '✓'}
+                                                  <div key={moduleKey} className="permission-module" style={{
+                                                    background: isPrimary ? '#FAFAFA' : '#F5F5F5',
+                                                    border: isPrimary ? '1px solid #E0E0E0' : '1px dashed #BDBDBD',
+                                                    borderRadius: '8px',
+                                                    padding: '16px',
+                                                    opacity: isPrimary ? 1 : 0.6
+                                                  }}>
+                                                    {/* Module Header + Check all */}
+                                                    <div style={{display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px', paddingBottom: '10px', borderBottom: '2px solid #E0E0E0'}}>
+                                                      <span style={{fontSize: '20px', color: isPrimary ? '#4CAF50' : '#BDBDBD'}}>{module.icon}</span>
+                                                      <h5 style={{margin: 0, fontSize: '14px', fontWeight: 600, color: isPrimary ? '#333' : '#999'}}>{module.name}</h5>
+                                                      {!isPrimary && (
+                                                        <span style={{fontSize: '11px', color: '#BDBDBD', marginLeft: '4px'}}>
+                                                          (không thuộc phòng ban này)
+                                                        </span>
+                                                      )}
+                                                      <label style={{marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 500, cursor: selectedStaff.rank === 'admin' ? 'not-allowed' : 'pointer'}}>
+                                                        <input
+                                                          type="checkbox"
+                                                          disabled={selectedStaff.rank === 'admin'}
+                                                          checked={isAllChecked}
+                                                          onChange={e => {
+                                                            if (e.target.checked) {
+                                                              const currentPerms = Array.isArray(tempPermissions[moduleKey]) ? tempPermissions[moduleKey] : [];
+                                                              const keysToAdd = visiblePermissions.map(p => p.key);
+                                                              const newPerms = [...new Set([...currentPerms, ...keysToAdd])];
+                                                              setTempPermissions({ ...tempPermissions, [moduleKey]: newPerms });
+                                                            } else {
+                                                              const currentPerms = Array.isArray(tempPermissions[moduleKey]) ? tempPermissions[moduleKey] : [];
+                                                              const keysToRemove = visiblePermissions.map(p => p.key);
+                                                              const newPerms = currentPerms.filter(k => !keysToRemove.includes(k));
+                                                              setTempPermissions({ ...tempPermissions, [moduleKey]: newPerms });
+                                                            }
+                                                          }}
+                                                          style={{marginRight: 4}}
+                                                        />
+                                                        Bật/tắt tất cả
+                                                      </label>
                                                     </div>
-                                                    
-                                                    <div style={{fontSize: '13px', fontWeight: 600, color: hasPermission ? '#2E7D32' : '#555', marginBottom: '4px'}}>
-                                                      {perm.label}
-                                                    </div>
-                                                    <div style={{fontSize: '11px', color: hasPermission ? '#66BB6A' : '#999', lineHeight: 1.4}}>
-                                                      {perm.description}
+
+                                                    {/* Thêm ghi chú đặc biệt cho module Forum */}
+                                                    {moduleKey === 'forum' && (
+                                                      <div style={{
+                                                        background: '#FFF3E0',
+                                                        border: '1px solid #FFB74D',
+                                                        borderRadius: '6px',
+                                                        padding: '10px',
+                                                        marginBottom: '12px',
+                                                        fontSize: '12px',
+                                                        color: '#E65100'
+                                                      }}>
+                                                        <strong>📌 Lưu ý về Diễn đàn:</strong>
+                                                        <ul style={{ margin: '6px 0 0 0', paddingLeft: '20px' }}>
+                                                          <li>Chỉ phòng <strong>Content</strong> và <strong>CSKH</strong> quản lý diễn đàn</li>
+                                                          <li>Người có quyền <strong>moderate_questions</strong> sẽ làm moderator cho topic được chỉ định</li>
+                                                        </ul>
+                                                      </div>
+                                                    )}
+
+                                                    {/* Permissions Grid */}
+                                                    <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px'}}>
+                                                      {visiblePermissions.map(perm => {
+                                                        const hasPermission = Array.isArray(modulePermissions)
+                                                          ? modulePermissions.includes(perm.key)
+                                                          : false;
+
+                                                        return (
+                                                          <div
+                                                            key={perm.key}
+                                                            onClick={() => {
+                                                              if (selectedStaff.rank === 'admin') return;
+                                                              const currentPerms = Array.isArray(tempPermissions[moduleKey]) ? tempPermissions[moduleKey] : [];
+                                                              let newPerms;
+                                                              if (hasPermission) {
+                                                                newPerms = currentPerms.filter(p => p !== perm.key);
+                                                              } else {
+                                                                newPerms = [...currentPerms, perm.key];
+                                                              }
+                                                              setTempPermissions({...tempPermissions, [moduleKey]: newPerms});
+                                                            }}
+                                                            style={{
+                                                              background: hasPermission ? '#E8F5E9' : 'white',
+                                                              border: hasPermission ? '2px solid #4CAF50' : '1px solid #E0E0E0',
+                                                              borderRadius: '6px',
+                                                              padding: '12px',
+                                                              cursor: selectedStaff.rank === 'admin' ? 'not-allowed' : 'pointer',
+                                                              transition: 'all 0.2s',
+                                                              position: 'relative',
+                                                              opacity: selectedStaff.rank === 'admin' ? 0.7 : 1
+                                                            }}
+                                                            className="permission-card"
+                                                          >
+                                                            {/* Checkbox Icon */}
+                                                            <div style={{
+                                                              position: 'absolute',
+                                                              top: '8px',
+                                                              right: '8px',
+                                                              width: '18px',
+                                                              height: '18px',
+                                                              borderRadius: '4px',
+                                                              border: hasPermission ? '2px solid #4CAF50' : '2px solid #CCC',
+                                                              background: hasPermission ? '#4CAF50' : 'white',
+                                                              display: 'flex',
+                                                              alignItems: 'center',
+                                                              justifyContent: 'center',
+                                                              color: 'white',
+                                                              fontSize: '12px'
+                                                            }}>
+                                                              {hasPermission && '✓'}
+                                                            </div>
+
+                                                            <div style={{fontSize: '13px', fontWeight: 600, color: hasPermission ? '#2E7D32' : '#555', marginBottom: '4px'}}>
+                                                              {perm.label}
+                                                            </div>
+                                                            <div style={{fontSize: '11px', color: hasPermission ? '#66BB6A' : '#999', lineHeight: 1.4}}>
+                                                              {perm.description}
+                                                            </div>
+                                                          </div>
+                                                        );
+                                                      })}
                                                     </div>
                                                   </div>
                                                 );
                                               })}
                                             </div>
                                           </div>
-                                        );
-                                      })}
+                                        ));
+                                      })()}
+                                            
                                     </div>
                                   </div>
                                 )}

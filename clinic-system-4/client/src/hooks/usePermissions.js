@@ -37,36 +37,53 @@ const usePermissions = () => {
         try {
           const userData = JSON.parse(userStr);
           setUser(userData);
-                    if (userData.role === 'staff') {
-            // SỬA: Kiểm tra thêm trường roleData để lấy quyền chính xác từ Server
-            const perms = userData.role_info?.permissions || 
-                          userData.staff?.permissions || 
-                          userData.roleData?.permissions || 
-                          {};
-            setPermissions(perms);
+          if (userData.role === 'staff' || userData.role === 'doctor') { // Bổ sung doctor
+              const perms = userData.role_info?.permissions || 
+                            userData.staff?.permissions || 
+                            userData.doctor?.permissions || // Bổ sung quyền từ profile doctor
+                            userData.roleData?.permissions || 
+                            {};
+              setPermissions(perms);
           }
-          else if (userData.role === 'admin') {
-            setPermissions('admin');
-          }
+else if (userData.role === 'admin') {
+    setPermissions('admin');
+}
         } catch (e) { setPermissions({}); }
       }
     };
 
     loadPermissions();
-    // Đồng bộ ngay lập tức nếu dữ liệu LocalStorage thay đổi (giúp menu ẩn/hiện tức thì)
+
+    // Tự động gọi API lấy quyền mới nhất từ server khi mount (tránh stale permissions)
+    const userStr = localStorage.getItem('user');
+    if (userStr) {
+      try {
+        const userData = JSON.parse(userStr);
+        if (userData?.role === 'staff') {
+          refreshPermissions();
+        }
+      } catch (e) {}
+    }
+
     window.addEventListener('storage', loadPermissions);
     return () => window.removeEventListener('storage', loadPermissions);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Hàm gọi API lấy quyền mới nhất từ Server để cập nhật LocalStorage
   const refreshPermissions = async () => {
     try {
       const { data } = await api.get('/users/profile/role-info');
-      if (data.success) {
+      if (data.success && data.user?.role_info) {
         const currentUser = JSON.parse(localStorage.getItem('user'));
-        const updatedUser = { ...currentUser, role_info: data.user };
+        // Merge đúng: giữ nguyên user gốc, chỉ cập nhật role_info (permissions mới nhất)
+        const updatedUser = { 
+          ...currentUser, 
+          role_info: data.user.role_info 
+        };
         localStorage.setItem('user', JSON.stringify(updatedUser));
-        window.dispatchEvent(new Event('storage')); // Kích hoạt cập nhật giao diện
+        // Cập nhật state trực tiếp không cần reload
+        setPermissions(data.user.role_info.permissions || {});
+        window.dispatchEvent(new Event('storage'));
       }
     } catch (err) { console.error("Không thể cập nhật quyền:", err); }
   };
@@ -131,9 +148,10 @@ const usePermissions = () => {
       
       // ✅ Nếu không truyền actions → Chỉ check có module không
       if (actions.length === 0) {
-        // Array có ít nhất 1 phần tử
+        // Array có ít nhất 1 phần tử HỢP LỆ
         if (Array.isArray(modulePermissions)) {
-          return modulePermissions.length > 0;
+          const validActions = modulePermissions.filter(action => action && typeof action === 'string' && action.trim() !== '');
+          return validActions.length > 0;
         }
         // Object có ít nhất 1 key = true
         if (typeof modulePermissions === 'object') {
@@ -204,16 +222,13 @@ const usePermissions = () => {
       // ✅ Module không tồn tại → false
       if (!modulePermissions) return false;
 
-      if (Array.isArray(modulePermissions)) {
-        return modulePermissions.length > 0;
-      }
-      
       // ✅ Boolean → Có quyền
       if (modulePermissions === true) return true;
       
-      // ✅ Array → Có ít nhất 1 phần tử
+      // ✅ Array → Có ít nhất 1 phần tử HỢP LỆ (Lọc bỏ chuỗi rỗng/null do form submit sinh ra)
       if (Array.isArray(modulePermissions)) {
-        return modulePermissions.length > 0;
+        const validActions = modulePermissions.filter(action => action && typeof action === 'string' && action.trim() !== '');
+        return validActions.length > 0;
       }
       
       // ✅ Object → Có ít nhất 1 key = true

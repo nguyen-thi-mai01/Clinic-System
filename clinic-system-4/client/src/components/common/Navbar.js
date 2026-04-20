@@ -853,6 +853,17 @@ const Navbar = () => {
               </Link>
             </div>
 
+            {/* THÊM MENU LIÊN HỆ VÀO ĐÂY */}
+            <div className="navbar-nav-item">
+              <Link 
+                to="/lien-he" 
+                className="navbar-nav-link"
+                onClick={closeAllDropdowns}
+              >
+                LIÊN HỆ
+              </Link>
+            </div>
+
           </div>
         </div>
         

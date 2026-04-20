@@ -23,61 +23,10 @@ import appointmentService from '../services/appointmentService'; // <--- Import 
 import './FrontDeskPage.css';
 
 // --- MOCK DATA (Cấu trúc dữ liệu chuẩn hơn) ---
-const ROOMS = [
-  { id: 'R01', name: 'P.101 - Khám Nội', doctor: 'BS. Trần Văn B' },
-  { id: 'R02', name: 'P.102 - Khám Ngoại', doctor: 'BS. Lê Thị F' },
-  { id: 'R03', name: 'P.201 - Nhi Khoa', doctor: 'BS. Nguyễn Thị D' },
-  { id: 'R04', name: 'P.202 - Siêu Âm', doctor: 'KTV. Hoàng Văn H' }
-];
-
-const SERVICES = [
-  { id: 'S01', name: 'Khám Nội tổng quát', price: 150000, type: 'exam' },
-  { id: 'S02', name: 'Khám Nhi', price: 200000, type: 'exam' },
-  { id: 'S03', name: 'Siêu âm ổ bụng', price: 300000, type: 'cls' },
-  { id: 'S04', name: 'Nội soi tai mũi họng', price: 250000, type: 'cls' }
-];
-
-// Danh sách bệnh nhân đang chờ/khám trong ngày
-const INITIAL_PATIENTS = [
-  { 
-    id: 1, code: 'BN23102501', name: 'NGUYỄN VĂN AN', birth: 1990, gender: 'Nam', 
-    phone: '0988111222', cccd: '001090000123', address: 'Hà Nội',
-    symptoms: 'Đau đầu, chóng mặt', serviceId: 'S01', room: 'P.101 - Khám Nội',
-    status: 'waiting_exam', // waiting_exam, examining, waiting_pay, paid, done
-    createdAt: '08:00'
-  },
-  { 
-    id: 2, code: 'BN23102502', name: 'TRẦN THỊ BÌNH', birth: 1985, gender: 'Nữ', 
-    phone: '0977333444', cccd: '001085000456', address: 'Hưng Yên',
-    symptoms: 'Đau bụng dưới', serviceId: 'S03', room: 'P.202 - Siêu Âm',
-    status: 'waiting_pay', // Đã khám xong, chờ thanh toán
-    bill: { serviceFee: 300000, drugFee: 0, total: 300000 },
-    createdAt: '08:30'
-  }
-];
-
-// Kho thuốc
-const MEDICINES = [
-  { id: 1, name: 'Paracetamol 500mg', unit: 'Vỉ', price: 15000, stock: 100 },
-  { id: 2, name: 'Augmentin 625mg', unit: 'Hộp', price: 120000, stock: 50 },
-  { id: 3, name: 'Berberin', unit: 'Lọ', price: 25000, stock: 200 },
-  { id: 4, name: 'Siro Ho Prospan', unit: 'Chai', price: 85000, stock: 30 },
-  { id: 5, name: 'Khẩu trang y tế', unit: 'Hộp', price: 35000, stock: 500 },
-];
-
-// Đơn thuốc bác sĩ kê (Chờ nhà thuốc bán)
-const DOCTOR_PRESCRIPTIONS = [
-  {
-    id: 'DT001', patientName: 'TRẦN THỊ BÌNH', patientCode: 'BN23102502', doctor: 'BS. Lê Thị F',
-    diagnosis: 'Rối loạn tiêu hóa',
-    items: [
-      { id: 3, name: 'Berberin', qty: 2, price: 25000 },
-      { id: 1, name: 'Paracetamol 500mg', qty: 1, price: 15000 }
-    ],
-    status: 'pending', // pending, sold
-    total: 65000
-  }
-];
+// Data được load từ API — không dùng mock
+const ROOMS = [];
+const SERVICES = [];
+const INITIAL_PATIENTS = [];
 const FrontDeskPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth(); // <--- THÊM DÒNG NÀY
@@ -148,7 +97,7 @@ const FrontDeskPage = () => {
   
 
   // Reception State
-  const [patients, setPatients] = useState(INITIAL_PATIENTS);
+  const [patients, setPatients] = useState([]);
   const [editingPatient, setEditingPatient] = useState(null); // Nếu có ID thì là sửa
   // [CẬP NHẬT] Form chuẩn thông tin y tế
   const [regForm, setRegForm] = useState({
@@ -328,7 +277,21 @@ const FrontDeskPage = () => {
     }
   }, [showRetailForm]);
   // --- STATE MỚI CHO QUY TRÌNH TIẾP ĐÓN THỰC TẾ ---
-  const [showNewPatientForm, setShowNewPatientForm] = useState(false); // Ẩn/Hiện form
+  const [showNewPatientForm, setShowNewPatientForm] = useState(false);
+  const [walkInForm, setWalkInForm] = useState({
+    guest_name: '',
+    guest_phone: '',
+    guest_dob: '',
+    guest_gender: 'Nam',
+    service_id: '',
+    doctor_id: '',
+    appointment_date: new Date().toISOString().split('T')[0],
+    appointment_start_time: '',
+    reason: ''
+  });
+  const [walkInDoctors, setWalkInDoctors] = useState([]);
+  const [walkInSlots, setWalkInSlots] = useState([]);
+  const [walkInSubmitting, setWalkInSubmitting] = useState(false);
   const [printData, setPrintData] = useState(null); // Dữ liệu để in phiếu
   // [MỚI] State cho Modal xem chi tiết dịch vụ
   const [showDetailModal, setShowDetailModal] = useState(false);
@@ -444,9 +407,10 @@ const handleCashierNextDay = () => {
 
         // 1. Phân loại Chưa thanh toán
         // 1. Phân loại CHỜ THANH TOÁN
-        const unpaid = all.filter(a => 
-          ['pending', 'confirmed', 'upcoming', 'waiting_pay'].includes(a.status) && 
-          ['unpaid', 'paid_at_clinic'].includes(a.payment_status)
+        // Chờ thanh toán: chưa trả tiền hoặc trả tiền mặt tại quầy (cần xác nhận)
+        const unpaid = all.filter(a =>
+          ['pending', 'confirmed', 'upcoming', 'waiting_pay'].includes(a.status) &&
+          a.payment_status === 'unpaid'
         ).sort((a,b) => {
             // LUÔN SẮP XẾP THEO GIỜ HẸN TĂNG DẦN (Để cột # hiển thị đúng trình tự thời gian)
             return (a.appointment_start_time || '').localeCompare(b.appointment_start_time || '');
@@ -536,7 +500,7 @@ const handleCashierNextDay = () => {
         try {
           const token = localStorage.getItem('token');
           // Gọi API lấy danh sách thuốc thật từ database
-          const res = await axios.get('http://localhost:3001/api/articles/medicines?limit=100', {
+          const res = await axios.get('http://localhost:3001/api/pharmacy/medicines?limit=100', {
             headers: { Authorization: `Bearer ${token}` }
           });
           if (res.data.success) {
@@ -560,7 +524,7 @@ const handleCashierNextDay = () => {
   const fetchRetailInvoices = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get(`http://localhost:3001/api/payment/pharmacy/retail?page=${invoicePage}`, {
+      const res = await axios.get(`http://localhost:3001/api/payments/pharmacy/retail?page=${invoicePage}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.data.success) {
@@ -621,6 +585,60 @@ const handleCashierNextDay = () => {
       name: p.name, phone: p.phone, birth: p.birth, gender: p.gender, cccd: p.cccd || '', address: p.address || '',
       symptoms: p.symptoms, serviceId: p.serviceId, roomId: '' // Không sửa room trực tiếp ở đây demo
     });
+  };
+
+  // --- HANDLERS: WALK-IN REGISTRATION ---
+  const loadWalkInDoctors = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.get('http://localhost:3001/api/users/by-role?role=doctor&limit=100', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setWalkInDoctors(res.data.users || res.data.data || []);
+    } catch (e) { console.error('Load doctors error:', e); }
+  };
+
+  const loadWalkInSlots = async (doctorId, serviceId, date) => {
+    if (!doctorId || !serviceId || !date) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.get(
+        `http://localhost:3001/api/appointments/available-slots?doctor_id=${doctorId}&service_id=${serviceId}&date=${date}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.data.success) {
+        setWalkInSlots(res.data.data?.raw || []);
+      }
+    } catch (e) { setWalkInSlots([]); }
+  };
+
+  const handleWalkInSubmit = async (e) => {
+    e.preventDefault();
+    if (!walkInForm.guest_name || !walkInForm.guest_phone || !walkInForm.service_id || !walkInForm.doctor_id || !walkInForm.appointment_start_time) {
+      return toast.warning('Vui lòng điền đầy đủ thông tin bắt buộc!');
+    }
+    setWalkInSubmitting(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.post('http://localhost:3001/api/appointments/walk-in', walkInForm, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        toast.success(`Đăng ký thành công! Số TT: ${res.data.data?.payment_queue_number}`);
+        setShowNewPatientForm(false);
+        setWalkInForm({
+          guest_name: '', guest_phone: '', guest_dob: '', guest_gender: 'Nam',
+          service_id: '', doctor_id: '', appointment_date: new Date().toISOString().split('T')[0],
+          appointment_start_time: '', reason: ''
+        });
+        setWalkInSlots([]);
+        loadReceptionData();
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Lỗi khi đăng ký');
+    } finally {
+      setWalkInSubmitting(false);
+    }
   };
 
   // --- HANDLERS: CASHIER ---
@@ -833,6 +851,63 @@ const handlePayment = async () => {
     }
   };
 
+  // --- CA LÀM VIỆC ---
+  const handleShiftSubmit = async ({ amount, note, difference, shift_config_id }) => {
+    try {
+      const token = localStorage.getItem('token');
+      if (modalMode === 'start') {
+        const res = await axios.post('http://localhost:3001/api/work-shifts/cashier/start', {
+          opening_cash: amount,
+          opening_note: note,
+          shift_config_id: shift_config_id || null
+        }, { headers: { Authorization: `Bearer ${token}` } });
+
+        if (res.data.success) {
+          toast.success(res.data.message);
+          setShift(res.data.data);
+          setShowShiftModal(false);
+        }
+      } else {
+        const res = await axios.post('http://localhost:3001/api/work-shifts/cashier/end', {
+          closing_cash_actual: amount,
+          closing_note: note
+        }, { headers: { Authorization: `Bearer ${token}` } });
+
+        if (res.data.success) {
+          const { summary } = res.data.data;
+          toast.success(res.data.message);
+          setShift(null);
+          setShowShiftModal(false);
+          // Hiển thị tóm tắt ca
+          toast.info(
+            `Tổng doanh thu: ${summary.revenue_cash.toLocaleString('vi-VN')}đ (TM) + ${summary.revenue_transfer.toLocaleString('vi-VN')}đ (CK) · ${summary.total_transactions} giao dịch`,
+            { autoClose: 8000 }
+          );
+        }
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Lỗi khi xử lý ca làm việc');
+    }
+  };
+
+  // Load ca hiện tại khi vào trang cashier
+  useEffect(() => {
+    if (activeTab === 'cashier') {
+      const loadCurrentShift = async () => {
+        try {
+          const token = localStorage.getItem('token');
+          const res = await axios.get('http://localhost:3001/api/work-shifts/cashier/current', {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.data.success && res.data.data) {
+            setShift(res.data.data);
+          }
+        } catch (e) { /* Chưa mở ca */ }
+      };
+      loadCurrentShift();
+    }
+  }, [activeTab]);
+
   // --- RENDERS ---
   
   // --- GIAO DIỆN TIẾP ĐÓN: COMPACT & PASTEL THEME ---
@@ -1033,36 +1108,30 @@ const handlePayment = async () => {
        <div className="front-desk-page-panel">
           
           {/* [SỬA] Ô GỌI SỐ CÓ NÚT NEXT */}
-          <div className="bg-primary text-white p-3 d-flex justify-content-between align-items-center mb-3 rounded shadow-sm">
-             <div>
-                <div className="small opacity-75 text-uppercase mb-1"><FaHospital /> Đang mời thanh toán:</div>
-                <div className="fs-4 fw-bold text-truncate" style={{maxWidth: '350px'}}>
-                    {currentCalling 
-                        ? `${currentCalling.payment_queue_number ? 'STT ' + currentCalling.payment_queue_number : ''} - ${currentCalling.guest_name || currentCalling.Patient?.User?.full_name}` 
-                        : '---'}
-                </div>
-                <div className="small text-white-50">
-                    {currentCalling ? `Mã hồ sơ: ${currentCalling.code}` : 'Hiện không có khách chờ'}
-                </div>
-             </div>
-             
-             <div className="d-flex align-items-center gap-3">
-                 <div className="text-end">
-                    <div className="fs-1 fw-bold" style={{lineHeight: 1}}>
-                        {currentCalling?.payment_queue_number || '--'}
-                    </div>
-                    <small className="opacity-75">Quầy số 1</small>
-                 </div>
-                 
-                 {/* [QUAN TRỌNG] NÚT GỌI SỐ TIẾP THEO */}
-                 <button 
-                    className="btn btn-light text-primary fw-bold shadow-sm d-flex align-items-center gap-2" 
-                    onClick={handleCallNext}
-                    title="Mời người tiếp theo"
-                 >
-                    <FaArrowRight /> GỌI SỐ SAU
-                 </button>
-             </div>
+          {/* CALL BOX MỚI */}
+          <div className="fd-call-box">
+            <div>
+              <div className="call-label">
+                <FaHospital style={{marginRight: 5}}/> Đang mời thanh toán
+              </div>
+              <div className="call-name">
+                {currentCalling
+                  ? `${currentCalling.payment_queue_number ? 'Số ' + currentCalling.payment_queue_number + ' — ' : ''}${currentCalling.guest_name || currentCalling.Patient?.User?.full_name}`
+                  : '— Chưa có khách —'}
+              </div>
+              <div className="call-sub">
+                {currentCalling ? `Mã hồ sơ: ${currentCalling.code}` : 'Hàng đợi trống'}
+              </div>
+            </div>
+            <div style={{display: 'flex', alignItems: 'center', gap: 14}}>
+              <div style={{textAlign: 'center'}}>
+                <div className="call-number">{currentCalling?.payment_queue_number || '--'}</div>
+                <div className="call-counter">Quầy 1</div>
+              </div>
+              <button className="fd-next-btn" onClick={handleCallNext} title="Mời số tiếp theo">
+                <FaArrowRight /> GỌI TIẾP
+              </button>
+            </div>
           </div>
 
           <div className="front-desk-page-panel-header">
@@ -1071,70 +1140,44 @@ const handlePayment = async () => {
 
           {/* [MỚI] THANH CÔNG CỤ LỌC (Ngày tháng & Tìm kiếm) */}
           {/* [ĐÃ SỬA] THANH CÔNG CỤ LỌC: Có mũi tên, icon lịch, nút Tất cả */}
-      <div className="p-2 border-bottom bg-light d-flex gap-2 align-items-center">
-         <div className="d-flex gap-1">
-            {/* Cụm chọn ngày có mũi tên */}
-            <div className="input-group input-group-sm" style={{width: '240px'}}>
-                <button className="btn btn-outline-secondary bg-white" onClick={handleCashierPrevDay} title="Ngày trước">
-                    <FaChevronLeft />
-                </button>
-                <div className="position-relative flex-grow-1 border px-2 d-flex align-items-center bg-white">
-                    <FaCalendarAlt className="text-muted me-2"/>
-                    <input 
-                      type="date" 
-                      className="border-0 p-0 w-100 fw-bold text-center" 
-                      style={{outline: 'none', fontSize: '13px'}}
-                      value={cashierFilter.date}
-                      onChange={(e) => setCashierFilter({...cashierFilter, date: e.target.value})}
-                    />
-                </div>
-                <button className="btn btn-outline-secondary bg-white" onClick={handleCashierNextDay} title="Ngày sau">
-                    <FaChevronRight />
-                </button>
-            </div>
-
-            {/* Nút chọn tất cả */}
-            <button 
-                className={`btn btn-sm ${!cashierFilter.date ? 'btn-primary' : 'btn-outline-primary bg-white'}`}
-                onClick={() => setCashierFilter({...cashierFilter, date: ''})}
-                title="Hiển thị toàn bộ lịch sử"
-            >
-                <FaCalendarDay /> Tất cả
-            </button>
-         </div>
-
-         {/* [CHÈN VÀO SAU NÚT "Tất cả" (lịch)] */}
-            
-            {/* Dropdown lọc trạng thái: Chưa thu / Đã thu */}
-            <select 
-                className="front-desk-page-select form-select form-select-sm border ms-2" 
-                style={{width: '160px', height: '32px'}}
-                value={cashierFilter.status}
-                onChange={(e) => setCashierFilter({...cashierFilter, status: e.target.value})}
-            >
-                <option value="all">Tất cả hồ sơ</option>
-                <option value="unpaid">Chờ thu tiền</option>
-                <option value="paid">Đã thu tiền</option>
-            </select>
-
-            {/* [TRƯỚC Ô TÌM KIẾM INPUT] */}
-
-         <div className="d-flex align-items-center bg-white border rounded px-2 flex-grow-1">
-            <FaSearch className="text-muted me-2"/>
-            <input 
-              type="text" 
-              className="border-0 p-1 w-100" 
-              style={{outline: 'none', fontSize: '13px'}}
-              placeholder="Tìm theo Tên BN, Mã hồ sơ, SĐT..."
-              value={cashierFilter.keyword}
-              onChange={(e) => setCashierFilter({...cashierFilter, keyword: e.target.value})}
-              onKeyDown={(e) => e.key === 'Enter' && loadCashierData()} 
+          <div className="fd-toolbar">
+          {/* Date navigator */}
+          <div className="fd-date-nav">
+            <button onClick={handleCashierPrevDay} title="Ngày trước"><FaChevronLeft size={10}/></button>
+            <input
+              type="date"
+              value={cashierFilter.date}
+              onChange={e => setCashierFilter({...cashierFilter, date: e.target.value})}
             />
-         </div>
-         <button className="front-desk-page-btn front-desk-page-btn-primary" onClick={loadCashierData}>
+            <button onClick={handleCashierNextDay} title="Ngày sau"><FaChevronRight size={10}/></button>
+          </div>
+        
+          {/* Status filter */}
+          <select
+            className="front-desk-page-select"
+            style={{width: 148, height: 30}}
+            value={cashierFilter.status}
+            onChange={e => setCashierFilter({...cashierFilter, status: e.target.value})}
+          >
+            <option value="all">Tất cả hồ sơ</option>
+            <option value="unpaid">Chờ thu tiền</option>
+            <option value="paid">Đã thu tiền</option>
+          </select>
+        
+          {/* Search */}
+          <div className="fd-search-box">
+            <FaSearch size={11} style={{color: 'var(--fd-gray-500)', flexShrink: 0}}/>
+            <input
+              placeholder="Tên BN, Mã hồ sơ, SĐT..."
+              value={cashierFilter.keyword}
+              onChange={e => setCashierFilter({...cashierFilter, keyword: e.target.value})}
+              onKeyDown={e => e.key === 'Enter' && loadCashierData()}
+            />
+          </div>
+          <button className="front-desk-page-btn front-desk-page-btn-primary front-desk-page-btn-sm" onClick={loadCashierData}>
             Tìm
-         </button>
-      </div>
+          </button>
+        </div>
 
           <div className="front-desk-page-panel-body p-0">
              <table className="front-desk-page-table">
@@ -1297,191 +1340,146 @@ const handlePayment = async () => {
                   </button>
               )}
           </div>
-          <div className="front-desk-page-panel-body d-flex flex-column">
-             {/* --- [THAY THẾ TOÀN BỘ PHẦN CONTENT BÊN TRONG selectedBill] --- */}
-              {selectedBill ? (
-                <>
-                  <div className="text-center mb-3 pb-3 border-bottom">
-                      <div className="display-4 fw-bold text-primary mb-1">
-                          {selectedBill.payment_queue_number || '-'}
-                      </div>
-                      <h6 className="fw-bold text-uppercase m-0">{selectedBill.guest_name || selectedBill.Patient?.User?.full_name}</h6>
-                      <small className="text-muted">{selectedBill.code}</small>
-                      
-                      {/* SỬA: Hiển thị trạng thái rõ ràng */}
-                      {['paid', 'paid_at_clinic', 'paid_online'].includes(selectedBill.payment_status) && (
-                          <div className="badge bg-success mt-2">ĐÃ THANH TOÁN XONG</div>
-                      )}
-                  </div>
-                  
-                  <div className="front-desk-page-payment-box mb-3">
-                      <div className="payment-row">
-                        <span>Dịch vụ:</span>
-                        <span className="fw-bold">{selectedBill.Service?.name}</span>
-                      </div>
-                      <div className="payment-row">
-                        <span>Đơn giá:</span>
-                        <span>{formatMoney(selectedBill.Service?.price)}</span>
-                      </div>
-                      <div className="payment-row border-top pt-2 mt-2">
-                        <strong>TỔNG CỘNG:</strong>
-                        <span className="payment-total">{formatMoney(selectedBill.Service?.price)}</span>
-                      </div>
-                  </div>
-
-                  {/* === BẮT ĐẦU ĐOẠN SỬA: Form thanh toán đầy đủ cho Thu Ngân === */}
-                  {!['paid', 'paid_at_clinic', 'paid_online'].includes(selectedBill.payment_status) ? (
-                      <div className="d-flex flex-column h-100">
-                          {/* 1. MÃ GIẢM GIÁ */}
-                          <div className="mb-2">
-                              <label className="front-desk-page-label">Mã giảm giá / Voucher:</label>
-                              <div className="d-flex gap-1">
-                                  <input 
-                                      className="front-desk-page-input" 
-                                      placeholder="Nhập mã..." 
-                                      value={discountCode} // Tái sử dụng state chung
-                                      onChange={(e) => setDiscountCode(e.target.value)}
-                                  />
-                                  <button className="front-desk-page-btn front-desk-page-btn-outline front-desk-page-btn-sm" onClick={() => toast.info('Tính năng đang cập nhật')}>
-                                      Áp dụng
-                                  </button>
-                              </div>
-                          </div>
-
-                          <div className="front-desk-page-divider"></div>
-
-                          {/* 2. CHỌN PHƯƠNG THỨC THANH TOÁN */}
-                          <div className="mb-3">
-                               <label className="front-desk-page-label mb-1">Phương thức thanh toán:</label>
-                               <div className="d-flex bg-light p-1 rounded border gap-1">
-                                  <button 
-                                    className={`flex-grow-1 front-desk-page-btn front-desk-page-btn-sm ${paymentMethod === 'cash' ? 'front-desk-page-btn-primary' : 'front-desk-page-btn-outline border-0'}`}
-                                    onClick={() => setPaymentMethod('cash')}
-                                  >
-                                    <FaMoneyBillWave/> Tiền mặt
-                                  </button>
-                                  <button 
-                                    className={`flex-grow-1 front-desk-page-btn front-desk-page-btn-sm ${paymentMethod === 'transfer' ? 'front-desk-page-btn-primary' : 'front-desk-page-btn-outline border-0'}`}
-                                    onClick={() => setPaymentMethod('transfer')}
-                                  >
-                                    <FaQrcode/> Chuyển khoản
-                                  </button>
-                               </div>
-                          </div>
-
-                          {/* 3. NHẬP TIỀN KHÁCH ĐƯA (Chỉ hiện khi chọn Tiền mặt) */}
-                          <div className="mb-auto">
-                              {paymentMethod === 'cash' ? (
-                                <>
-                                  <label className="front-desk-page-label">Tiền khách đưa:</label>
-                                  <input 
-                                    type="number" 
-                                    className="front-desk-page-input fw-bold fs-6 text-primary" 
-                                    value={paymentAmount}
-                                    onChange={e => setPaymentAmount(e.target.value)}
-                                    placeholder="Nhập số tiền..."
-                                    autoFocus 
-                                  />
-                                  
-                                  <div className="d-flex justify-content-between mt-2 p-2 bg-light rounded border-start border-4 border-success">
-                                    <span className="small fw-bold text-muted">Tiền thừa trả khách:</span>
-                                    <span className="fw-bold text-success fs-6">
-                                      {paymentAmount ? formatMoney(parseInt(paymentAmount) - (selectedBill.Service?.price || 0)) : '0 đ'}
-                                    </span>
-                                  </div>
-                                </>
-                              ) : (
-                                <div className="alert alert-info small m-0 p-2 d-flex align-items-center gap-2">
-                                   <FaInfoCircle />
-                                   <div>Yêu cầu khách quét QR trên màn hình phụ hoặc thiết bị POS.</div>
-                                </div>
-                              )}
-                          </div>
-
-                          {/* 4. NÚT XÁC NHẬN */}
-                          <div className="d-grid gap-2 mt-3">
-                              <button className="front-desk-page-btn front-desk-page-btn-primary py-2 text-uppercase shadow-sm" onClick={handlePayment}>
-                                <FaCheckCircle /> XÁC NHẬN THANH TOÁN
-                              </button>
-                              <button className="front-desk-page-btn front-desk-page-btn-outline" onClick={()=>setSelectedBill(null)}>
-                                Hủy bỏ
-                              </button>
-                          </div>
-                      </div>
-                  ) : (
-                  /* === KẾT THÚC ĐOẠN SỬA === */
-                      /* GIAO DIỆN KHI ĐÃ THANH TOÁN RỒI */
-                      <div className="text-center mt-3">
-                          <div className="alert alert-success">
-                              <FaCheckCircle className="me-2"/> Giao dịch đã hoàn tất
-                          </div>
-                          <button 
-                              className="btn btn-outline-primary w-100"
-                              onClick={async () => {
-                                  if (!selectedBill) return;
-
-                                  const token = localStorage.getItem('token');
-                                  let paymentData = null;
-
-                                  try {
-                                      // 1. Gọi API lấy dữ liệu thanh toán
-                                      const res = await axios.get(`http://localhost:3001/api/payments/appointment/${selectedBill.id}`, { 
-                                          headers: { Authorization: `Bearer ${token}` }
-                                      });
-                                      
-                                      // 2. Nếu có dữ liệu từ Server
-                                      if (res.data.success && res.data.data) {
-                                          const rawInfo = res.data.data.payment_info;
-                                          // Parse JSON nếu cần
-                                          const infoObj = (typeof rawInfo === 'string') ? JSON.parse(rawInfo) : rawInfo;
-                                          
-                                          paymentData = {
-                                              ...res.data.data,
-                                              info: infoObj
-                                          };
-                                      } 
-                                  } catch(e) { 
-                                      console.error("Không lấy được dữ liệu payment, dùng dữ liệu mặc định");
-                                  }
-
-                                  // 3. [QUAN TRỌNG] TẠO DỮ LIỆU DỰ PHÒNG NẾU SERVER TRẢ VỀ NULL
-                                  // Để đảm bảo luôn in được hóa đơn dù DB thiếu record
-                                  if (!paymentData) {
-                                      paymentData = {
-                                          method: selectedBill.payment_method || 'cash',
-                                          transaction_id: `OFFLINE-${selectedBill.id}`, // Mã giả
-                                          updated_at: selectedBill.updatedAt || new Date(),
-                                          info: {
-                                              // Nếu không có dữ liệu tiền khách đưa, mặc định bằng đúng giá tiền
-                                              amount_received: selectedBill.Service?.price || 0,
-                                              change_amount: 0,
-                                              method_detail: 'Thanh toán tại quầy (BS)'
-                                          }
-                                      };
-                                  }
-
-                                  // 4. Set dữ liệu để in
-                                  const finalData = { 
-                                      ...selectedBill, 
-                                      PaymentDetails: paymentData
-                                  };
-                                  
-                                  setPrintData(finalData); 
-                                  setShowPrintModal(true); 
-                              }}
-                          >
-                              <FaPrint className="me-2"/> In lại hóa đơn
-                          </button>
-                      </div>
+          <div className="front-desk-page-panel-body">
+            {selectedBill ? (
+              <div className="fd-payment-info">
+          
+                {/* Header bệnh nhân */}
+                <div style={{textAlign: 'center', paddingBottom: 12, marginBottom: 12, borderBottom: '1px solid var(--fd-gray-300)'}}>
+                  <div className="fd-queue-number">{selectedBill.payment_queue_number || '--'}</div>
+                  <div className="fd-patient-name">{selectedBill.guest_name || selectedBill.Patient?.User?.full_name}</div>
+                  <div className="fd-patient-code">{selectedBill.code}</div>
+                  {['paid','paid_at_clinic','paid_online'].includes(selectedBill.payment_status) && (
+                    <span className="fd-status-chip paid" style={{marginTop: 6}}>
+                      <FaCheckCircle size={9}/> Đã thanh toán
+                    </span>
                   )}
-                </>
-              ) : (
-                // ... Giữ nguyên phần Empty State "Chọn bệnh nhân..."
-                <div className="text-center text-muted mt-5 opacity-50">
-                    <FaMoneyBillWave size={48} className="mb-2"/>
-                    <p className="small">Chọn bệnh nhân<br/>để thu tiền</p>
                 </div>
-              )}
+          
+                {/* Thông tin dịch vụ */}
+                <div style={{background: 'var(--fd-green-20)', borderRadius: 8, padding: '10px 12px', marginBottom: 10}}>
+                  <div className="fd-bill-row">
+                    <span style={{color: 'var(--fd-gray-500)', fontSize: 11}}>Dịch vụ</span>
+                    <span style={{fontWeight: 600, fontSize: 12, maxWidth: 160, textAlign: 'right'}}>{selectedBill.Service?.name}</span>
+                  </div>
+                  <div className="fd-bill-row">
+                    <span style={{color: 'var(--fd-gray-500)', fontSize: 11}}>Bác sĩ</span>
+                    <span style={{fontWeight: 600, fontSize: 12, color: 'var(--fd-blue-600)'}}>{selectedBill.Doctor?.user?.full_name || '—'}</span>
+                  </div>
+                  <div className="fd-bill-row">
+                    <span style={{color: 'var(--fd-gray-500)', fontSize: 11}}>Giờ khám</span>
+                    <span style={{fontWeight: 700, fontFamily: 'var(--fd-mono)', fontSize: 12}}>{selectedBill.appointment_start_time?.slice(0,5)}</span>
+                  </div>
+                </div>
+          
+                {/* Tổng tiền */}
+                <div className="fd-bill-total">
+                  <span className="label">Tổng cộng</span>
+                  <span className="amount">{formatMoney(selectedBill.Service?.price)}</span>
+                </div>
+          
+                {!['paid','paid_at_clinic','paid_online'].includes(selectedBill.payment_status) ? (
+                  <>
+                    {/* Mã giảm giá */}
+                    <div style={{marginBottom: 8}}>
+                      <div style={{fontSize: 11, fontWeight: 700, color: 'var(--fd-gray-500)', marginBottom: 3, textTransform: 'uppercase'}}>Voucher / Mã giảm giá</div>
+                      <div style={{display: 'flex', gap: 6}}>
+                        <input className="front-desk-page-input" placeholder="Nhập mã..." value={discountCode} onChange={e => setDiscountCode(e.target.value)}/>
+                        <button className="front-desk-page-btn front-desk-page-btn-outline front-desk-page-btn-sm" style={{flexShrink: 0}} onClick={() => toast.info('Đang cập nhật')}>
+                          <FaTag/>
+                        </button>
+                      </div>
+                    </div>
+          
+                    <div className="front-desk-page-divider"/>
+          
+                    {/* Phương thức */}
+                    <div style={{marginBottom: 10}}>
+                      <div style={{fontSize: 11, fontWeight: 700, color: 'var(--fd-gray-500)', marginBottom: 5, textTransform: 'uppercase'}}>Phương thức</div>
+                      <div className="fd-method-switcher">
+                        <button className={`fd-method-btn ${paymentMethod==='cash'?'active':''}`} onClick={() => setPaymentMethod('cash')}>
+                          <FaMoneyBillWave size={11}/> Tiền mặt
+                        </button>
+                        <button className={`fd-method-btn ${paymentMethod==='transfer'?'active':''}`} onClick={() => setPaymentMethod('transfer')}>
+                          <FaQrcode size={11}/> Chuyển khoản
+                        </button>
+                      </div>
+                    </div>
+          
+                    {/* Tiền khách đưa */}
+                    {paymentMethod === 'cash' ? (
+                      <div style={{marginBottom: 10}}>
+                        <div style={{fontSize: 11, fontWeight: 700, color: 'var(--fd-gray-500)', marginBottom: 4, textTransform: 'uppercase'}}>Tiền khách đưa</div>
+                        <input
+                          type="number"
+                          className="front-desk-page-input"
+                          style={{fontSize: 15, fontWeight: 700, color: 'var(--fd-green-700)', fontFamily: 'var(--fd-mono)'}}
+                          value={paymentAmount}
+                          onChange={e => setPaymentAmount(e.target.value)}
+                          placeholder="0"
+                          autoFocus
+                        />
+                        {paymentAmount && (
+                          <div className="fd-change-box" style={{marginTop: 6}}>
+                            <span style={{fontSize: 11, color: 'var(--fd-gray-500)'}}>Trả lại</span>
+                            <span style={{fontWeight: 700, color: 'var(--fd-green-700)', fontFamily: 'var(--fd-mono)'}}>
+                              {formatMoney(Math.max(0, parseInt(paymentAmount) - (selectedBill.Service?.price || 0)))}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div style={{background: 'var(--fd-blue-50)', borderRadius: 8, padding: '10px 12px', marginBottom: 10, fontSize: 12, color: 'var(--fd-blue-600)', display: 'flex', gap: 8, alignItems: 'flex-start'}}>
+                        <FaInfoCircle style={{marginTop: 1, flexShrink: 0}}/>
+                        <span>Yêu cầu khách quét QR hoặc chuyển khoản theo thông tin ngân hàng tại quầy.</span>
+                      </div>
+                    )}
+          
+                    {/* Nút thu tiền */}
+                    <button className="fd-checkout-btn" onClick={handlePayment}>
+                      <FaCheckCircle size={13}/> XÁC NHẬN THANH TOÁN
+                    </button>
+                    <button
+                      className="front-desk-page-btn front-desk-page-btn-outline"
+                      style={{width: '100%', justifyContent: 'center', marginTop: 6}}
+                      onClick={() => setSelectedBill(null)}
+                    >
+                      Hủy bỏ
+                    </button>
+                  </>
+                ) : (
+                  <div className="fd-success-state">
+                    <div className="fd-success-icon"><FaCheckCircle/></div>
+                    <div style={{fontWeight: 700, color: 'var(--fd-green-700)', fontSize: 13}}>Giao dịch hoàn tất</div>
+                    <button
+                      className="front-desk-page-btn front-desk-page-btn-outline"
+                      style={{width: '100%', justifyContent: 'center', marginTop: 4}}
+                      onClick={async () => {
+                        const token = localStorage.getItem('token');
+                        let paymentData = null;
+                        try {
+                          const res = await axios.get(`http://localhost:3001/api/payments/appointment/${selectedBill.id}`, { headers: { Authorization: `Bearer ${token}` } });
+                          if (res.data.success && res.data.data) {
+                            const rawInfo = res.data.data.payment_info;
+                            paymentData = { ...res.data.data, info: typeof rawInfo === 'string' ? JSON.parse(rawInfo) : rawInfo };
+                          }
+                        } catch(e) {}
+                        if (!paymentData) paymentData = { method: 'cash', transaction_id: `OFFLINE-${selectedBill.id}`, info: { amount_received: selectedBill.Service?.price, change_amount: 0 } };
+                        setPrintData({ ...selectedBill, PaymentDetails: paymentData });
+                        setShowPrintModal(true);
+                      }}
+                    >
+                      <FaPrint size={11}/> In lại hóa đơn
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="fd-empty-state">
+                <FaMoneyBillWave size={36}/>
+                <p>Chọn bệnh nhân<br/>để thu tiền</p>
+              </div>
+            )}
           </div>
        </div>
     </div>
@@ -1653,32 +1651,56 @@ const handlePayment = async () => {
                           </div>
                           
                           <div className="front-desk-page-panel-body p-2 bg-light">
-                              <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '8px'}}>
-                                 {medicinesList.filter(m=>m.name.toLowerCase().includes(medSearch.toLowerCase())).map(med => (
-                                    <div key={med.id} 
-                                         className="bg-white border rounded p-2 shadow-sm d-flex flex-column justify-content-between cursor-pointer hover-shadow"
-                                         style={{minHeight: '80px', transition: '0.2s'}}
-                                         onClick={()=>{
-                                            const exist = retailCart.find(i=>i.id===med.id);
-                                            if(exist) setRetailCart(retailCart.map(i=>i.id===med.id?{...i, qty: i.qty+1}:i));
-                                            else setRetailCart([...retailCart, {...med, qty: 1}]);
-                                         }}
-                                    >
-                                      <div>
-                                         <div className="fw-bold text-success text-truncate" title={med.name} style={{fontSize:'12px'}}>{med.name}</div>
-                                         <div className="d-flex justify-content-between mt-1">
-                                            <small className="text-muted" style={{fontSize:'10px'}}>{med.unit}</small>
-                                            <small className="text-muted" style={{fontSize:'10px'}}>Kho: {med.stock}</small>
-                                         </div>
+                              <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '8px', padding: '8px'}}>
+                                {medicinesList
+                                  .filter(m => (m.name || '').toLowerCase().includes(medSearch.toLowerCase()))
+                                  .map(med => {
+                                    const stock = med.stock ?? med.quantity ?? 0;
+                                    const inCart = retailCart.find(i => i.id === med.id);
+                                    return (
+                                      <div
+                                        key={med.id}
+                                        className="fd-med-card"
+                                        style={inCart ? {borderColor: 'var(--fd-green-500)', background: 'var(--fd-green-20)'} : {}}
+                                        onClick={() => {
+                                          if (stock <= 0) return toast.warning('Thuốc đã hết hàng!');
+                                          const exist = retailCart.find(i => i.id === med.id);
+                                          if (exist) setRetailCart(retailCart.map(i => i.id === med.id ? {...i, qty: i.qty + 1} : i));
+                                          else setRetailCart([...retailCart, {...med, qty: 1}]);
+                                        }}
+                                      >
+                                        <div className="fd-med-name" title={med.name}>{med.name}</div>
+                                        <div className="fd-med-meta">
+                                          <span>{med.unit || '—'}</span>
+                                          <span className={stock <= 0 ? 'fd-med-stock-out' : stock <= 10 ? 'fd-med-stock-warn' : ''}>
+                                            {stock <= 0 ? 'Hết hàng' : `Kho: ${stock}`}
+                                          </span>
+                                        </div>
+                                        <div className="fd-med-footer">
+                                          <span className="fd-med-price">{formatMoney(med.price || med.export_price)}</span>
+                                          <div style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                                            {inCart && (
+                                              <span style={{fontSize: 10, fontWeight: 700, color: 'var(--fd-green-700)', background: 'var(--fd-green-100)', borderRadius: 10, padding: '1px 6px'}}>
+                                                ×{inCart.qty}
+                                              </span>
+                                            )}
+                                            <button
+                                              className="fd-add-btn"
+                                              disabled={stock <= 0}
+                                              style={stock <= 0 ? {opacity: 0.35, cursor: 'not-allowed'} : {}}
+                                              onClick={e => { e.stopPropagation(); }}
+                                            >+</button>
+                                          </div>
+                                        </div>
                                       </div>
-                                      <div className="d-flex justify-content-between align-items-end mt-2">
-                                          <span className="front-desk-page-text-price small">{formatMoney(med.price)}</span>
-                                          <button className="front-desk-page-btn front-desk-page-btn-primary front-desk-page-btn-circle front-desk-page-btn-sm">
-                                            +
-                                          </button>
-                                      </div>
-                                   </div>
-                                 ))}
+                                    );
+                                  })
+                                }
+                                {medicinesList.filter(m => (m.name || '').toLowerCase().includes(medSearch.toLowerCase())).length === 0 && (
+                                  <div style={{gridColumn: '1/-1', textAlign: 'center', color: 'var(--fd-gray-500)', padding: '40px 0', fontSize: 12}}>
+                                    Không tìm thấy thuốc phù hợp
+                                  </div>
+                                )}
                               </div>
                           </div>
                       </div>
@@ -1691,77 +1713,121 @@ const handlePayment = async () => {
                           </div>
 
                           {/* LIST GIỎ HÀNG */}
-                          <div className="front-desk-page-panel-body p-0 bg-white">
-                              <table className="front-desk-page-table">
-                                  <thead>
-                                    <tr><th>Tên thuốc</th><th className="text-center">SL</th><th className="text-end">Tiền</th><th></th></tr>
-                                  </thead>
-                                  <tbody>
-                                    {retailCart.map((item, idx) => (
-                                      <tr key={idx}>
-                                        <td>
-                                          <div className="fw-bold text-truncate" style={{maxWidth: '120px'}}>{item.name}</div>
-                                          <div className="text-muted" style={{fontSize: '10px'}}>{formatMoney(item.price)}</div>
-                                        </td>
-                                        <td className="text-center">
-                                           <input 
-                                              type="number" min="1" 
-                                              className="front-desk-page-input text-center p-0" style={{width: '40px'}}
-                                              value={item.qty}
-                                              onChange={(e) => {
-                                                  const val = parseInt(e.target.value) || 1;
-                                                  setRetailCart(retailCart.map((it, i) => i === idx ? {...it, qty: val} : it));
-                                              }}
-                                           />
-                                        </td>
-                                        <td className="text-end fw-bold text-dark">
-                                          {formatMoney(item.price * item.qty)}
-                                        </td>
-                                        <td className="text-center">
-                                           <FaTrash className="text-danger cursor-pointer" style={{fontSize:'10px'}}
-                                              onClick={() => setRetailCart(retailCart.filter((_, i) => i !== idx))}
-                                           />
-                                        </td>
-                                      </tr>
-                                    ))}
-                                    {retailCart.length === 0 && (
-                                      <tr><td colSpan="4" className="text-center text-muted py-5 fst-italic">Giỏ hàng trống</td></tr>
-                                    )}
-                                  </tbody>
-                              </table>
+                          <div className="front-desk-page-panel-body p-0" style={{background: 'var(--fd-white)'}}>
+                            <table className="front-desk-page-table">
+                              <thead>
+                                <tr>
+                                  <th>Tên thuốc</th>
+                                  <th className="text-center" style={{width: 60}}>SL</th>
+                                  <th className="text-end" style={{width: 80}}>Tiền</th>
+                                  <th style={{width: 28}}></th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {retailCart.map((item, idx) => (
+                                  <tr key={idx}>
+                                    <td>
+                                      <div style={{fontWeight: 600, fontSize: 12, maxWidth: 130, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}} title={item.name}>
+                                        {item.name}
+                                      </div>
+                                      <div style={{fontSize: 10, color: 'var(--fd-gray-500)', fontFamily: 'var(--fd-mono)'}}>
+                                        {formatMoney(item.price)}
+                                      </div>
+                                    </td>
+                                    <td className="text-center">
+                                      <input
+                                        type="number" min="1"
+                                        className="input-compact"
+                                        style={{width: 44}}
+                                        value={item.qty}
+                                        onChange={e => {
+                                          const val = Math.max(1, parseInt(e.target.value) || 1);
+                                          setRetailCart(retailCart.map((it, i) => i === idx ? {...it, qty: val} : it));
+                                        }}
+                                      />
+                                    </td>
+                                    <td className="text-end" style={{fontWeight: 700, fontFamily: 'var(--fd-mono)', color: 'var(--fd-red-600)'}}>
+                                      {formatMoney(item.price * item.qty)}
+                                    </td>
+                                    <td>
+                                      <button
+                                        style={{background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fd-red-600)', padding: 2}}
+                                        onClick={() => setRetailCart(retailCart.filter((_, i) => i !== idx))}
+                                      >
+                                        <FaTrash size={10}/>
+                                      </button>
+                                    </td>
+                                  </tr>
+                                ))}
+                                {retailCart.length === 0 && (
+                                  <tr>
+                                    <td colSpan="4" style={{textAlign: 'center', padding: '36px 0', color: 'var(--fd-gray-500)', fontSize: 12, fontStyle: 'italic'}}>
+                                      Giỏ hàng trống
+                                    </td>
+                                  </tr>
+                                )}
+                              </tbody>
+                            </table>
                           </div>
-
-                          {/* FORM THANH TOÁN (Footer) */}
-                          <div className="p-3 bg-light border-top flex-shrink-0">
-                              <div className="mb-2 row g-1">
-                                <div className="col-7">
-                                    <label className="front-desk-page-label">Khách hàng:</label>
-                                    <input className="front-desk-page-input" 
-                                       value={retailCustomer.name} onChange={e=>setRetailCustomer({...retailCustomer, name: e.target.value})} 
-                                       placeholder="Tên khách..."
-                                    />
-                                </div>
-                                <div className="col-5">
-                                    <label className="front-desk-page-label">SĐT:</label>
-                                    <input className="front-desk-page-input" 
-                                       value={retailCustomer.phone} onChange={e=>setRetailCustomer({...retailCustomer, phone: e.target.value})}
-                                       placeholder="Số ĐT..."
-                                    />
-                                </div>
+                          
+                          {/* CHECKOUT FOOTER */}
+                          <div style={{padding: '12px', borderTop: '1px solid var(--fd-gray-300)', background: 'var(--fd-white)', flexShrink: 0}}>
+                            {/* Khách hàng */}
+                            <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8}}>
+                              <div>
+                                <div className="front-desk-page-label">Khách hàng</div>
+                                <input className="front-desk-page-input" placeholder="Tên khách..." value={retailCustomer.name} onChange={e => setRetailCustomer({...retailCustomer, name: e.target.value})}/>
                               </div>
-
-                              <div className="front-desk-page-divider"></div>
-
-                              <div className="d-flex justify-content-between align-items-center mb-2">
-                                 <span className="fw-bold text-muted small">TỔNG CỘNG:</span>
-                                 <span className="fs-5 fw-bold text-danger">
-                                    {formatMoney(retailCart.reduce((s, i) => s + i.price * i.qty, 0))}
-                                 </span>
+                              <div>
+                                <div className="front-desk-page-label">Số điện thoại</div>
+                                <input className="front-desk-page-input" placeholder="0xxx..." value={retailCustomer.phone} onChange={e => setRetailCustomer({...retailCustomer, phone: e.target.value})}/>
                               </div>
-                              
-                              <button className="front-desk-page-btn front-desk-page-btn-primary w-100 justify-content-center py-2 text-uppercase" onClick={handleRetailCheckout}>
-                                 <FaMoneyBillWave /> THANH TOÁN & IN HĐ
+                            </div>
+                          
+                            {/* Phương thức */}
+                            <div className="fd-method-switcher" style={{marginBottom: 8}}>
+                              <button className={`fd-method-btn ${paymentMethod==='cash'?'active':''}`} onClick={() => setPaymentMethod('cash')}>
+                                <FaMoneyBillWave size={11}/> Tiền mặt
                               </button>
+                              <button className={`fd-method-btn ${paymentMethod==='transfer'?'active':''}`} onClick={() => setPaymentMethod('transfer')}>
+                                <FaQrcode size={11}/> Chuyển khoản
+                              </button>
+                            </div>
+                          
+                            {paymentMethod === 'cash' && (
+                              <div style={{marginBottom: 8}}>
+                                <div className="front-desk-page-label">Tiền khách đưa</div>
+                                <input
+                                  type="number"
+                                  className="front-desk-page-input"
+                                  style={{fontFamily: 'var(--fd-mono)', fontWeight: 700, fontSize: 14}}
+                                  placeholder="0"
+                                  value={paymentAmount}
+                                  onChange={e => setPaymentAmount(e.target.value)}
+                                />
+                                {paymentAmount && (
+                                  <div className="fd-change-box" style={{marginTop: 5}}>
+                                    <span style={{fontSize: 11}}>Trả lại</span>
+                                    <span style={{fontWeight: 700, fontFamily: 'var(--fd-mono)', color: 'var(--fd-green-700)'}}>
+                                      {formatMoney(Math.max(0, parseInt(paymentAmount) - retailCart.reduce((s,i) => s + i.price * i.qty, 0)))}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          
+                            {/* Tổng tiền */}
+                            <div className="fd-cart-total">
+                              <div>
+                                <div className="total-label">Tổng cộng</div>
+                                <div style={{fontSize: 10, color: 'rgba(255,255,255,0.6)'}}>{retailCart.length} sản phẩm</div>
+                              </div>
+                              <div className="total-amount">{formatMoney(retailCart.reduce((s, i) => s + i.price * i.qty, 0))}</div>
+                            </div>
+                          
+                            <button className="fd-checkout-btn" onClick={handleRetailCheckout} disabled={retailCart.length === 0}>
+                              <FaMoneyBillWave size={13}/> THANH TOÁN & IN HÓA ĐƠN
+                            </button>
                           </div>
                       </div>
                     </div>
@@ -2072,6 +2138,176 @@ const handlePayment = async () => {
       {activeTab === 'cashier' && renderCashier()} 
       {activeTab === 'pharmacy' && renderPharmacy()}
 
+      {/* MODAL ĐĂNG KÝ MỚI (WALK-IN) */}
+      <Modal
+        show={showNewPatientForm}
+        onHide={() => setShowNewPatientForm(false)}
+        centered
+        size="lg"
+        onShow={loadWalkInDoctors}
+      >
+        <div style={{background: 'white', borderRadius: '12px', overflow: 'hidden'}}>
+          {/* Header */}
+          <div style={{background: 'linear-gradient(135deg, #2e7d32, #43a047)', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+            <div style={{color: 'white'}}>
+              <div style={{fontWeight: 700, fontSize: '16px', textTransform: 'uppercase', letterSpacing: '0.5px'}}>
+                <FaUserPlus style={{marginRight: 8}}/> Đăng ký tiếp đón mới
+              </div>
+              <div style={{fontSize: '12px', opacity: 0.8, marginTop: 2}}>Khách đến trực tiếp tại quầy</div>
+            </div>
+            <button onClick={() => setShowNewPatientForm(false)} style={{background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: '50%', width: 30, height: 30, color: 'white', cursor: 'pointer', fontSize: 16}}>×</button>
+          </div>
+
+          <form onSubmit={handleWalkInSubmit} style={{padding: '20px'}}>
+            <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px'}}>
+              
+              {/* Họ tên */}
+              <div style={{gridColumn: '1 / -1'}}>
+                <label style={{fontSize: 11, fontWeight: 700, color: '#666', display: 'block', marginBottom: 4, textTransform: 'uppercase'}}>Họ và tên <span style={{color: 'red'}}>*</span></label>
+                <input
+                  className="form-control"
+                  placeholder="Nhập họ tên bệnh nhân..."
+                  value={walkInForm.guest_name}
+                  onChange={e => setWalkInForm({...walkInForm, guest_name: e.target.value})}
+                  style={{textTransform: 'uppercase', fontWeight: 600}}
+                  required
+                />
+              </div>
+
+              {/* SĐT */}
+              <div>
+                <label style={{fontSize: 11, fontWeight: 700, color: '#666', display: 'block', marginBottom: 4, textTransform: 'uppercase'}}>Số điện thoại <span style={{color: 'red'}}>*</span></label>
+                <input
+                  className="form-control"
+                  placeholder="0xxx xxx xxx"
+                  value={walkInForm.guest_phone}
+                  onChange={e => setWalkInForm({...walkInForm, guest_phone: e.target.value})}
+                  required
+                />
+              </div>
+
+              {/* Ngày sinh */}
+              <div>
+                <label style={{fontSize: 11, fontWeight: 700, color: '#666', display: 'block', marginBottom: 4, textTransform: 'uppercase'}}>Ngày sinh</label>
+                <input
+                  type="date"
+                  className="form-control"
+                  value={walkInForm.guest_dob}
+                  onChange={e => setWalkInForm({...walkInForm, guest_dob: e.target.value})}
+                />
+              </div>
+
+              {/* Giới tính */}
+              <div>
+                <label style={{fontSize: 11, fontWeight: 700, color: '#666', display: 'block', marginBottom: 4, textTransform: 'uppercase'}}>Giới tính</label>
+                <select className="form-select" value={walkInForm.guest_gender} onChange={e => setWalkInForm({...walkInForm, guest_gender: e.target.value})}>
+                  <option>Nam</option>
+                  <option>Nữ</option>
+                  <option>Khác</option>
+                </select>
+              </div>
+
+              {/* Dịch vụ */}
+              <div>
+                <label style={{fontSize: 11, fontWeight: 700, color: '#666', display: 'block', marginBottom: 4, textTransform: 'uppercase'}}>Dịch vụ <span style={{color: 'red'}}>*</span></label>
+                <select
+                  className="form-select"
+                  value={walkInForm.service_id}
+                  onChange={e => {
+                    setWalkInForm({...walkInForm, service_id: e.target.value, appointment_start_time: ''});
+                    loadWalkInSlots(walkInForm.doctor_id, e.target.value, walkInForm.appointment_date);
+                  }}
+                  required
+                >
+                  <option value="">-- Chọn dịch vụ --</option>
+                  {servicesList.map(s => <option key={s.id} value={s.id}>{s.name} — {formatMoney(s.price)}</option>)}
+                </select>
+              </div>
+
+              {/* Bác sĩ */}
+              <div>
+                <label style={{fontSize: 11, fontWeight: 700, color: '#666', display: 'block', marginBottom: 4, textTransform: 'uppercase'}}>Bác sĩ <span style={{color: 'red'}}>*</span></label>
+                <select
+                  className="form-select"
+                  value={walkInForm.doctor_id}
+                  onChange={e => {
+                    setWalkInForm({...walkInForm, doctor_id: e.target.value, appointment_start_time: ''});
+                    loadWalkInSlots(e.target.value, walkInForm.service_id, walkInForm.appointment_date);
+                  }}
+                  required
+                >
+                  <option value="">-- Chọn bác sĩ --</option>
+                  {walkInDoctors.map(d => <option key={d.id} value={d.doctor_id || d.id}>{d.full_name}</option>)}
+                </select>
+              </div>
+
+              {/* Ngày khám */}
+              <div>
+                <label style={{fontSize: 11, fontWeight: 700, color: '#666', display: 'block', marginBottom: 4, textTransform: 'uppercase'}}>Ngày khám <span style={{color: 'red'}}>*</span></label>
+                <input
+                  type="date"
+                  className="form-control"
+                  value={walkInForm.appointment_date}
+                  min={new Date().toISOString().split('T')[0]}
+                  onChange={e => {
+                    setWalkInForm({...walkInForm, appointment_date: e.target.value, appointment_start_time: ''});
+                    loadWalkInSlots(walkInForm.doctor_id, walkInForm.service_id, e.target.value);
+                  }}
+                  required
+                />
+              </div>
+
+              {/* Giờ khám */}
+              <div>
+                <label style={{fontSize: 11, fontWeight: 700, color: '#666', display: 'block', marginBottom: 4, textTransform: 'uppercase'}}>Giờ khám <span style={{color: 'red'}}>*</span></label>
+                {walkInSlots.length > 0 ? (
+                  <div style={{display: 'flex', flexWrap: 'wrap', gap: 6, maxHeight: 80, overflowY: 'auto'}}>
+                    {walkInSlots.filter(s => s.status === 'available').map(s => (
+                      <button
+                        key={s.time} type="button"
+                        onClick={() => setWalkInForm({...walkInForm, appointment_start_time: s.time})}
+                        style={{
+                          padding: '4px 10px', fontSize: 12, borderRadius: 6, cursor: 'pointer', fontWeight: 600,
+                          background: walkInForm.appointment_start_time === s.time ? '#2e7d32' : '#e8f5e9',
+                          color: walkInForm.appointment_start_time === s.time ? 'white' : '#2e7d32',
+                          border: `1px solid ${walkInForm.appointment_start_time === s.time ? '#2e7d32' : '#c8e6c9'}`
+                        }}
+                      >{s.time}</button>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{fontSize: 12, color: '#999', padding: '8px', background: '#f9f9f9', borderRadius: 6, border: '1px solid #eee'}}>
+                    {walkInForm.doctor_id && walkInForm.service_id ? 'Không còn khung giờ trống' : 'Chọn bác sĩ và dịch vụ trước'}
+                  </div>
+                )}
+              </div>
+
+              {/* Lý do khám */}
+              <div style={{gridColumn: '1 / -1'}}>
+                <label style={{fontSize: 11, fontWeight: 700, color: '#666', display: 'block', marginBottom: 4, textTransform: 'uppercase'}}>Lý do / Triệu chứng</label>
+                <textarea
+                  className="form-control"
+                  rows={2}
+                  placeholder="Mô tả triệu chứng..."
+                  value={walkInForm.reason}
+                  onChange={e => setWalkInForm({...walkInForm, reason: e.target.value})}
+                />
+              </div>
+            </div>
+
+            {/* Footer buttons */}
+            <div style={{display: 'flex', gap: 10, marginTop: 16, paddingTop: 16, borderTop: '1px solid #eee'}}>
+              <button type="button" className="btn btn-outline-secondary" style={{flex: 1}} onClick={() => setShowNewPatientForm(false)}>
+                Hủy bỏ
+              </button>
+              <button type="submit" className="btn btn-success" style={{flex: 2, fontWeight: 700}} disabled={walkInSubmitting}>
+                {walkInSubmitting ? 'Đang xử lý...' : <><FaUserPlus style={{marginRight: 6}}/> Xác nhận đăng ký & Cấp số</>}
+              </button>
+            </div>
+          </form>
+        </div>
+      </Modal>
+
       {/* [MODAL CHI TIẾT DỊCH VỤ - GIAO DIỆN CHUẨN ĐẸP] */}
       <Modal 
         show={showDetailModal} 
@@ -2285,15 +2521,19 @@ const handlePayment = async () => {
            )}
         </Modal.Body>
       </Modal>
-      <WorkShiftModal 
-        show={showShiftModal} 
+      <WorkShiftModal
+        show={showShiftModal}
         onHide={() => setShowShiftModal(false)}
         mode={modalMode}
-        onSubmit={(data) => {
-           if(modalMode==='start') setShift({staff: 'Admin', start: new Date(), cash: data.amount});
-           else setShift(null);
-           setShowShiftModal(false);
+        onSubmit={handleShiftSubmit}
+        currentUser={user?.full_name || user?.username || 'Nhân viên'}
+        shiftStats={{
+          startCash: shift?.opening_cash || 0,
+          revenueCash: shift?.live_revenue_cash || 0,
+          revenueTransfer: shift?.live_revenue_transfer || 0,
+          transactions: shift?.live_transactions || 0
         }}
+        currentShiftData={shift}
       />
       {/* ==================================================================================== */}
       {/* MODAL IN ẤN - FINAL DESIGN (COMPACT & PROFESSIONAL) */}

@@ -14,7 +14,7 @@ import {
   FaHourglassHalf, FaEye, FaBan, FaFilter, FaSearch, FaDownload, 
   FaPhone, FaEnvelope, FaSpinner, FaTimes,
   FaChevronDown, FaChevronUp, FaChevronRight, FaLock, FaSyncAlt, FaCheck,
-  FaHospital, FaPlay
+  FaHospital, FaPlay, FaNotesMedical
 } from 'react-icons/fa';
 import './AppointmentManagementPage.css'; 
 
@@ -123,7 +123,15 @@ const AppointmentManagementPage = () => {
       const params = {};
       if (selectedDoctorId) params.doctor_id = selectedDoctorId;
       
-      const response = await appointmentService.getAllAppointments(params); 
+      let response;
+      // NẾU LÀ STAFF LÂM SÀNG -> Gọi API lấy lịch của bác sĩ mình quản lý
+      if (user?.role === 'staff' && user?.department === 'clinical') {
+         response = await appointmentService.getStaffManagedAppointments(params);
+      } 
+      // NẾU LÀ ADMIN HOẶC CÁC PHÒNG BAN KHÁC -> Gọi API lấy TẤT CẢ
+      else {
+         response = await appointmentService.getAllAppointments(params); 
+      }
       
       if (response.data.success) {
         // SẮP XẾP: Ngày giờ giảm dần (Mới nhất lên đầu)
@@ -754,8 +762,28 @@ const AppointmentManagementPage = () => {
                                 const isPaid = apt.payment_status === 'paid_online' || 
                                                apt.payment_status === 'paid_at_clinic' || 
                                                apt.Payment?.status === 'paid';
+
+                                // KIỂM TRA QUYỀN LÂM SÀNG
+                                const isClinicalStaff = user?.role === 'staff' && 
+                                  (user?.department === 'clinical' || user?.staff?.department === 'clinical' || user?.role_info?.department === 'clinical');
+
                                 return (
                                   <>
+                                    {/* --- BẮT ĐẦU: NÚT LẬP HỒ SƠ Y TẾ DÀNH CHO LÂM SÀNG --- */}
+                                    {isClinicalStaff && apt.appointment_type === 'offline' && 
+                                     (apt.status === 'confirmed' || apt.status === 'in_progress' || isPaid) && 
+                                     (!apt.medical_record_status || apt.medical_record_status === 'no_record') && (
+                                      <button 
+                                        className="admin-appt-page-btn-action" 
+                                        onClick={() => navigate(`/ho-so-y-te/nhap-moi?appointment_code=${apt.code}`)} 
+                                        title="Lập hồ sơ & Đo sinh hiệu"
+                                        style={{ backgroundColor: '#ff69b4', color: 'white', border: '1px solid #ff69b4' }}
+                                      > 
+                                        <FaNotesMedical /> 
+                                      </button>
+                                    )}
+                                    {/* --- KẾT THÚC: NÚT LẬP HỒ SƠ Y TẾ --- */}
+
                                     {apt.status === 'pending' && (
                                       <button className="admin-appt-page-btn-action appointment-management-action-confirm" onClick={() => openActionModal(apt, 'confirm')} title="Xác nhận" > 
                                         <FaCheckCircle /> 

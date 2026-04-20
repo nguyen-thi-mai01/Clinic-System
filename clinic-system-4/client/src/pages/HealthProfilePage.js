@@ -16,7 +16,7 @@ import './HealthProfilePage.css';
 const HealthProfilePage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  
+
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [profileStatus, setProfileStatus] = useState({
@@ -33,7 +33,6 @@ const HealthProfilePage = () => {
     allergies: '',
     chronic_diseases: '',
     emergency_contact: '',
-    // Thêm các trường mới
     family_history: '',
     current_medications: '',
     vaccination_history: '',
@@ -58,16 +57,14 @@ const HealthProfilePage = () => {
       const res = await userService.getMyRoleInfo();
       if (res.data.success) {
         const { missing_profile, missing_fields, roleData } = res.data.user;
-        
-        // Load existing health data
+
         if (roleData?.medical_history) {
-          const medHistory = typeof roleData.medical_history === 'string' 
-            ? JSON.parse(roleData.medical_history) 
+          const medHistory = typeof roleData.medical_history === 'string'
+            ? JSON.parse(roleData.medical_history)
             : roleData.medical_history;
           setHealthData(prev => ({ ...prev, ...medHistory }));
         }
 
-        // Calculate completion
         const totalFields = Object.keys(healthData).length;
         const filledFields = Object.values(healthData).filter(v => v && v.toString().trim() !== '').length;
         const rate = Math.round((filledFields / totalFields) * 100);
@@ -102,8 +99,8 @@ const HealthProfilePage = () => {
     if (!bmi) return null;
     const value = parseFloat(bmi);
     if (value < 18.5) return { label: 'Thiếu cân', color: '#fbbf24', icon: FaExclamationTriangle };
-    if (value < 25) return { label: 'Bình thường', color: '#22c55e', icon: FaCheckCircle };
-    if (value < 30) return { label: 'Thừa cân', color: '#f97316', icon: FaExclamationTriangle };
+    if (value < 25)   return { label: 'Bình thường', color: '#22c55e', icon: FaCheckCircle };
+    if (value < 30)   return { label: 'Thừa cân', color: '#f97316', icon: FaExclamationTriangle };
     return { label: 'Béo phì', color: '#ef4444', icon: FaExclamationTriangle };
   };
 
@@ -127,8 +124,8 @@ const HealthProfilePage = () => {
 
   if (loading) {
     return (
-      <div className="health-profile-loading">
-        <div className="spinner"></div>
+      <div className="HealthProfilePage-loading">
+        <div className="HealthProfilePage-spinner"></div>
         <p>Đang tải hồ sơ...</p>
       </div>
     );
@@ -137,54 +134,56 @@ const HealthProfilePage = () => {
   const bmiStatus = getBMIStatus();
 
   return (
-    <div className="health-profile-page">
+    <div className="HealthProfilePage-page">
+
       {/* Header */}
-      <div className="health-profile-header">
-        <button className="btn-back" onClick={() => navigate(-1)}>
+      <div className="HealthProfilePage-header">
+        <button className="HealthProfilePage-btn-back" onClick={() => navigate(-1)}>
           <FaArrowLeft /> Quay lại
         </button>
-        <div className="header-content">
+        <div className="HealthProfilePage-header-content">
           <h1><FaNotesMedical /> Hồ sơ sức khỏe cá nhân</h1>
-          <p className="subtitle">Thông tin y tế giúp bác sĩ tư vấn và điều trị hiệu quả hơn</p>
+          <p className="HealthProfilePage-subtitle">Thông tin y tế giúp bác sĩ tư vấn và điều trị hiệu quả hơn</p>
         </div>
         {!editing && (
-          <button className="btn-edit-profile" onClick={() => setEditing(true)}>
+          <button className="HealthProfilePage-btn-edit" onClick={() => setEditing(true)}>
             <FaEdit /> Chỉnh sửa
           </button>
         )}
       </div>
 
       {/* Completion Status */}
-      <div className="profile-completion-card">
-        <div className="completion-header">
+      <div className="HealthProfilePage-completion-card">
+        <div className="HealthProfilePage-completion-header">
           <h3>Độ hoàn thiện hồ sơ</h3>
-          <span className={`completion-badge ${profileStatus.complete ? 'complete' : 'incomplete'}`}>
+          <span className={`HealthProfilePage-completion-badge ${profileStatus.complete ? 'HealthProfilePage-complete' : 'HealthProfilePage-incomplete'}`}>
             {profileStatus.completionRate}%
           </span>
         </div>
-        <div className="completion-bar">
-          <div 
-            className="completion-fill" 
+        <div className="HealthProfilePage-completion-bar">
+          <div
+            className="HealthProfilePage-completion-fill"
             style={{ width: `${profileStatus.completionRate}%` }}
           ></div>
         </div>
         {profileStatus.missingFields.length > 0 && (
-          <p className="missing-fields-note">
+          <p className="HealthProfilePage-missing-fields-note">
             <FaInfoCircle /> Còn thiếu: {profileStatus.missingFields.join(', ')}
           </p>
         )}
       </div>
 
       <form onSubmit={handleSubmit}>
+
         {/* Thông tin cơ bản */}
-        <div className="health-section">
-          <div className="section-header">
+        <div className="HealthProfilePage-section">
+          <div className="HealthProfilePage-section-header">
             <h2><FaUserMd /> Thông tin cơ bản</h2>
           </div>
-          <div className="section-content">
-            <div className="form-row">
-              <div className="form-group">
-                <label><FaRuler /> Chiều cao (cm) <span className="required">*</span></label>
+          <div className="HealthProfilePage-section-content">
+            <div className="HealthProfilePage-form-row">
+              <div className="HealthProfilePage-form-group">
+                <label><FaRuler /> Chiều cao (cm) <span className="HealthProfilePage-required">*</span></label>
                 <input
                   type="number"
                   value={healthData.height}
@@ -194,8 +193,8 @@ const HealthProfilePage = () => {
                   required
                 />
               </div>
-              <div className="form-group">
-                <label><FaWeight /> Cân nặng (kg) <span className="required">*</span></label>
+              <div className="HealthProfilePage-form-group">
+                <label><FaWeight /> Cân nặng (kg) <span className="HealthProfilePage-required">*</span></label>
                 <input
                   type="number"
                   value={healthData.weight}
@@ -205,7 +204,7 @@ const HealthProfilePage = () => {
                   required
                 />
               </div>
-              <div className="form-group">
+              <div className="HealthProfilePage-form-group">
                 <label><FaTint /> Nhóm máu</label>
                 <select
                   value={healthData.blood_type}
@@ -223,25 +222,23 @@ const HealthProfilePage = () => {
 
             {/* BMI Display */}
             {bmi && bmiStatus && (
-              <div className="bmi-display" style={{ borderColor: bmiStatus.color }}>
-                <div className="bmi-icon" style={{ color: bmiStatus.color }}>
+              <div className="HealthProfilePage-bmi-display" style={{ borderColor: bmiStatus.color }}>
+                <div className="HealthProfilePage-bmi-icon" style={{ color: bmiStatus.color }}>
                   <FaCalculator />
                 </div>
-                <div className="bmi-info">
-                  <div className="bmi-label">Chỉ số BMI</div>
-                  <div className="bmi-value" style={{ color: bmiStatus.color }}>
-                    {bmi}
-                  </div>
+                <div className="HealthProfilePage-bmi-info">
+                  <div className="HealthProfilePage-bmi-label">Chỉ số BMI</div>
+                  <div className="HealthProfilePage-bmi-value" style={{ color: bmiStatus.color }}>{bmi}</div>
                 </div>
-                <div className="bmi-status" style={{ color: bmiStatus.color }}>
+                <div className="HealthProfilePage-bmi-status" style={{ color: bmiStatus.color }}>
                   <bmiStatus.icon />
                   <span>{bmiStatus.label}</span>
                 </div>
               </div>
             )}
 
-            <div className="form-row">
-              <div className="form-group full">
+            <div className="HealthProfilePage-form-row">
+              <div className="HealthProfilePage-form-group HealthProfilePage-full">
                 <label><FaIdCard /> Số thẻ BHYT</label>
                 <input
                   type="text"
@@ -256,15 +253,17 @@ const HealthProfilePage = () => {
         </div>
 
         {/* Tiền sử bệnh */}
-        <div className="health-section">
-          <div className="section-header">
+        <div className="HealthProfilePage-section">
+          <div className="HealthProfilePage-section-header">
             <h2><FaHistory /> Tiền sử bệnh lý</h2>
           </div>
-          <div className="section-content">
-            <div className="form-group full">
+          <div className="HealthProfilePage-section-content">
+
+            {/* Dị ứng - highlight vàng cảnh báo */}
+            <div className="HealthProfilePage-form-group HealthProfilePage-full HealthProfilePage-highlight">
               <label><FaAllergies /> Tiền sử dị ứng</label>
               <textarea
-                rows="3"
+                rows="2"
                 value={healthData.allergies}
                 onChange={(e) => handleInputChange('allergies', e.target.value)}
                 placeholder="VD: Dị ứng penicillin, hải sản..."
@@ -272,10 +271,11 @@ const HealthProfilePage = () => {
               />
             </div>
 
-            <div className="form-group full">
+            {/* Bệnh lý nền - highlight vàng cảnh báo */}
+            <div className="HealthProfilePage-form-group HealthProfilePage-full HealthProfilePage-highlight">
               <label><FaHeartbeat /> Bệnh lý nền / Mạn tính</label>
               <textarea
-                rows="3"
+                rows="2"
                 value={healthData.chronic_diseases}
                 onChange={(e) => handleInputChange('chronic_diseases', e.target.value)}
                 placeholder="VD: Tiểu đường type 2, cao huyết áp..."
@@ -283,10 +283,10 @@ const HealthProfilePage = () => {
               />
             </div>
 
-            <div className="form-group full">
+            <div className="HealthProfilePage-form-group HealthProfilePage-full">
               <label><FaNotesMedical /> Tiền sử gia đình</label>
               <textarea
-                rows="3"
+                rows="2"
                 value={healthData.family_history}
                 onChange={(e) => handleInputChange('family_history', e.target.value)}
                 placeholder="VD: Gia đình có người bị ung thư, tim mạch..."
@@ -294,10 +294,10 @@ const HealthProfilePage = () => {
               />
             </div>
 
-            <div className="form-group full">
+            <div className="HealthProfilePage-form-group HealthProfilePage-full">
               <label><FaNotesMedical /> Thuốc đang dùng</label>
               <textarea
-                rows="3"
+                rows="2"
                 value={healthData.current_medications}
                 onChange={(e) => handleInputChange('current_medications', e.target.value)}
                 placeholder="VD: Metformin 500mg (2 lần/ngày)..."
@@ -305,7 +305,7 @@ const HealthProfilePage = () => {
               />
             </div>
 
-            <div className="form-group full">
+            <div className="HealthProfilePage-form-group HealthProfilePage-full">
               <label><FaNotesMedical /> Lịch sử tiêm chủng</label>
               <textarea
                 rows="2"
@@ -319,13 +319,13 @@ const HealthProfilePage = () => {
         </div>
 
         {/* Lối sống */}
-        <div className="health-section">
-          <div className="section-header">
+        <div className="HealthProfilePage-section">
+          <div className="HealthProfilePage-section-header">
             <h2><FaHeartbeat /> Thói quen sinh hoạt</h2>
           </div>
-          <div className="section-content">
-            <div className="form-row">
-              <div className="form-group">
+          <div className="HealthProfilePage-section-content">
+            <div className="HealthProfilePage-form-row">
+              <div className="HealthProfilePage-form-group">
                 <label>Tình trạng hút thuốc</label>
                 <select
                   value={healthData.smoking_status}
@@ -338,8 +338,7 @@ const HealthProfilePage = () => {
                   <option value="regular">Thường xuyên</option>
                 </select>
               </div>
-
-              <div className="form-group">
+              <div className="HealthProfilePage-form-group">
                 <label>Uống rượu/bia</label>
                 <select
                   value={healthData.alcohol_consumption}
@@ -352,8 +351,7 @@ const HealthProfilePage = () => {
                   <option value="frequent">Thường xuyên</option>
                 </select>
               </div>
-
-              <div className="form-group">
+              <div className="HealthProfilePage-form-group">
                 <label>Tần suất tập luyện</label>
                 <select
                   value={healthData.exercise_frequency}
@@ -371,13 +369,14 @@ const HealthProfilePage = () => {
         </div>
 
         {/* Liên hệ khẩn cấp */}
-        <div className="health-section">
-          <div className="section-header">
+        <div className="HealthProfilePage-section">
+          <div className="HealthProfilePage-section-header">
             <h2><FaPhone /> Liên hệ khẩn cấp</h2>
           </div>
-          <div className="section-content">
-            <div className="form-group full">
-              <label>Người thân (Họ tên - SĐT)</label>
+          <div className="HealthProfilePage-section-content">
+            {/* Emergency contact - highlight đỏ */}
+            <div className="HealthProfilePage-form-group HealthProfilePage-full HealthProfilePage-emergency">
+              <label><FaPhone /> Người thân (Họ tên - SĐT)</label>
               <input
                 type="text"
                 value={healthData.emergency_contact}
@@ -391,14 +390,14 @@ const HealthProfilePage = () => {
 
         {/* Actions */}
         {editing && (
-          <div className="health-profile-actions">
-            <button type="button" className="btn-cancel" onClick={() => {
+          <div className="HealthProfilePage-actions">
+            <button type="button" className="HealthProfilePage-btn-cancel" onClick={() => {
               setEditing(false);
               loadHealthProfile();
             }}>
               Hủy
             </button>
-            <button type="submit" className="btn-save">
+            <button type="submit" className="HealthProfilePage-btn-save">
               <FaSave /> Lưu hồ sơ
             </button>
           </div>

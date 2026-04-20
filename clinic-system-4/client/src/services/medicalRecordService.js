@@ -116,6 +116,14 @@ const getAdminMedicalRecords = (params) => {
 //   });
 // };
 
+const inputVitals = (data) => {
+  return api.post('/medical-records/staff/vitals', data);
+};
+
+const updateVitals = (appointmentId, data) => {
+  return api.put(`/medical-records/staff/vitals/${appointmentId}`, data);
+};
+
 /**
  * Reset mã tra cứu (Admin / Staff) - Không cần mật khẩu
  */
@@ -124,18 +132,21 @@ const resetLookupCodeByAdmin = (record_id) => {
 };
 
 
+
+
 // Export tất cả các hàm
 const medicalRecordService = {
   createMedicalRecord,
   updateMedicalRecord,
   getMedicalRecordById,
-  getMyMedicalRecords, // Đã thêm
+  getMyMedicalRecords,
   verifyUserPassword,
   lookupMedicalRecord,
   resendLookupCode,
   getAdminMedicalRecords,
-  // revealLookupCode,
   resetLookupCodeByAdmin,
+  inputVitals,
+  updateVitals,
 };
 
 export default medicalRecordService;

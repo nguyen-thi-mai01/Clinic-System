@@ -106,10 +106,10 @@ const StaffAssignmentModal = ({ staffId, staffName, onClose, onSuccess }) => {
         rank: formData.rank,
         manager_id: formData.manager_id || null,
         doctor_ids: formData.managed_doctor_ids,
-        // (MỚI) Gửi thêm vai trò chuyên môn để backend lưu vào job_description hoặc permissions
         finance_role: formData.department === 'finance' ? financeRole : null,
-        // (MỚI) Nếu là tài chính, gửi luôn bộ quyền mẫu để backend cập nhật
-        permissions: formData.department === 'finance' ? FINANCE_ROLE_PERMISSIONS[financeRole] : null
+        // Finance: gửi quyền cụ thể. Các phòng ban khác: báo backend dùng template mặc định
+        permissions: formData.department === 'finance' ? FINANCE_ROLE_PERMISSIONS[financeRole] : undefined,
+        apply_default_permissions: formData.department !== 'finance'
       };
 
       await api.put(`/staff/${staffId}/assign-doctors`, payload);

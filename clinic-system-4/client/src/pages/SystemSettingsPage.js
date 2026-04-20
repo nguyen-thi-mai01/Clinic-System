@@ -269,7 +269,11 @@ const SystemSettingsPage = () => {
   const defaultContactData = {
     hero: {
       title: 'Liên hệ với chúng tôi',
-      subtitle: 'Chúng tôi luôn sẵn sàng lắng nghe và hỗ trợ bạn'
+      subtitle: 'Chúng tôi luôn sẵn sàng lắng nghe và hỗ trợ bạn',
+      background_image: '',
+      banner_images: [],
+      banner_color: '',
+      banner_interval: 4000
     },
     info_cards: [
       { icon: 'FaPhone', title: 'Điện thoại', details: ['Hotline: (028) 3822 1234', 'Cấp cứu: (028) 3822 9999'], color: '#4CAF50' },
@@ -330,6 +334,46 @@ const SystemSettingsPage = () => {
   const [equipmentData, setEquipmentData] = useState(defaultEquipmentData);
   const [headerNavFooterData, setHeaderNavFooterData] = useState(defaultHeaderNavFooterData);
   const [contactData, setContactData] = useState(defaultContactData);
+
+  // === UPLOAD ẢNH BANNER HELPER ===
+  const [bannerUploading, setBannerUploading] = useState({});
+
+  const uploadBannerImage = async (file, onSuccess, uploadKey) => {
+    if (!file) return;
+    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      alert('Chỉ chấp nhận ảnh JPG, PNG, GIF, WEBP');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      alert('File quá lớn! Giới hạn 10MB');
+      return;
+    }
+    setBannerUploading(prev => ({ ...prev, [uploadKey]: true }));
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      const token = localStorage.getItem('token');
+      const res = await fetch(
+        `${process.env.REACT_APP_API_URL || 'http://localhost:3001/api'}/upload/image`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData
+        }
+      );
+      const data = await res.json();
+      if (data.success && data.url) {
+        onSuccess(data.url);
+      } else {
+        alert('Upload thất bại: ' + (data.message || 'Lỗi không xác định'));
+      }
+    } catch (err) {
+      alert('Lỗi upload: ' + err.message);
+    } finally {
+      setBannerUploading(prev => ({ ...prev, [uploadKey]: false }));
+    }
+  };
   const [privacyData, setPrivacyData] = useState(defaultPrivacyData);
   const [termsData, setTermsData] = useState(defaultTermsData);
   
@@ -341,7 +385,7 @@ const SystemSettingsPage = () => {
     facilities: { banner: true, amenities: true, facilities: true, gallery: true, stats: true },
     equipment: { banner: true, stats: true, categories: true, equipment: true, quality: true },
     headerNavFooter: { header: true, navbar: true, footer: true },
-    contact: { hero: true, info_cards: true, departments: true, faqs: true, map: true },
+    contact: { hero: true, info_cards: true, departments: true, faqs: true, map: true, social: true, branches: true },
     privacy: { hero: true, sections: true, contact: true },
     terms: { hero: true, intro: true, sections: true, contact: true }
   });
@@ -3197,26 +3241,284 @@ const SystemSettingsPage = () => {
             {openSections.contact.hero && (
               <div className="sys-settings-section-content">
                 <div className="sys-settings-grid">
+                  {/* Card 1: Nội dung text */}
                   <div className="sys-settings-card">
                     <h4 style={{ marginBottom: '12px', color: '#667eea', fontWeight: 'bold' }}>
-                      Hero Contact
+                      Nội dung Hero
                     </h4>
-
                     <label className="sys-settings-label">Tiêu đề</label>
                     <input type="text" value={contactData.hero?.title || ''} placeholder="Liên hệ với chúng tôi"
-                      onChange={(e) => setContactData(prev => ({ 
-                        ...prev, 
+                      onChange={(e) => setContactData(prev => ({
+                        ...prev,
                         hero: { ...prev.hero, title: e.target.value }
                       }))}
                       className="sys-settings-input" />
-                    
+
                     <label className="sys-settings-label">Phụ đề</label>
                     <input type="text" value={contactData.hero?.subtitle || ''} placeholder="Chúng tôi luôn sẵn sàng lắng nghe..."
-                      onChange={(e) => setContactData(prev => ({ 
-                        ...prev, 
+                      onChange={(e) => setContactData(prev => ({
+                        ...prev,
                         hero: { ...prev.hero, subtitle: e.target.value }
                       }))}
                       className="sys-settings-input" />
+                  </div>
+
+                  {/* Card 2: Banner - upload file hoặc link + màu */}
+                  <div className="sys-settings-card">
+                    <h4 style={{ marginBottom: '12px', color: '#667eea', fontWeight: 'bold' }}>
+                      Banner nền (ảnh đơn hoặc màu)
+                    </h4>
+
+                    {/* Preview ảnh đơn */}
+                    {contactData.hero?.background_image && (
+                      <div style={{ marginBottom: '12px', position: 'relative' }}>
+                        <img
+                          src={contactData.hero.background_image}
+                          alt="Banner preview"
+                          style={{ width: '100%', height: '120px', objectFit: 'cover', borderRadius: '8px', border: '2px solid #e5e7eb' }}
+                          onError={e => { e.target.style.display = 'none'; }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setContactData(prev => ({ ...prev, hero: { ...prev.hero, background_image: '' } }))}
+                          style={{ position: 'absolute', top: '6px', right: '6px', background: '#dc2626', color: 'white', border: 'none', borderRadius: '50%', width: '26px', height: '26px', cursor: 'pointer', fontSize: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                        >✕</button>
+                      </div>
+                    )}
+
+                    {/* Chọn cách thêm ảnh đơn */}
+                    <label className="sys-settings-label">Ảnh nền đơn</label>
+                    <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+                      <label style={{
+                        flex: 1, padding: '9px 12px', background: '#f0fdf4', border: '2px dashed #4caf50',
+                        borderRadius: '8px', cursor: 'pointer', textAlign: 'center',
+                        fontSize: '0.82rem', color: '#2d9b6f', fontWeight: '600',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+                        opacity: bannerUploading['bg_single'] ? 0.6 : 1
+                      }}>
+                        {bannerUploading['bg_single'] ? '⏳ Đang tải...' : '📁 Upload file'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          style={{ display: 'none' }}
+                          disabled={bannerUploading['bg_single']}
+                          onChange={(e) => {
+                            const file = e.target.files[0];
+                            if (file) uploadBannerImage(file, (url) => {
+                              setContactData(prev => ({ ...prev, hero: { ...prev.hero, background_image: url } }));
+                            }, 'bg_single');
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <input
+                      type="url"
+                      value={contactData.hero?.background_image || ''}
+                      placeholder="Hoặc dán link ảnh: https://..."
+                      onChange={(e) => setContactData(prev => ({
+                        ...prev,
+                        hero: { ...prev.hero, background_image: e.target.value }
+                      }))}
+                      className="sys-settings-input"
+                    />
+
+                    {/* Màu nền */}
+                    <label className="sys-settings-label" style={{ marginTop: '14px' }}>
+                      Màu nền banner (dùng khi không có ảnh)
+                    </label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <input
+                        type="color"
+                        value={contactData.hero?.banner_color || '#1e7a55'}
+                        onChange={(e) => setContactData(prev => ({
+                          ...prev,
+                          hero: { ...prev.hero, banner_color: e.target.value }
+                        }))}
+                        style={{ width: '56px', height: '40px', border: '2px solid #e5e7eb', borderRadius: '6px', cursor: 'pointer', flexShrink: 0 }}
+                      />
+                      <input
+                        type="text"
+                        value={contactData.hero?.banner_color || ''}
+                        placeholder="#1e7a55 hoặc rgb(...)"
+                        onChange={(e) => setContactData(prev => ({
+                          ...prev,
+                          hero: { ...prev.hero, banner_color: e.target.value }
+                        }))}
+                        className="sys-settings-input"
+                        style={{ flex: 1 }}
+                      />
+                      {contactData.hero?.banner_color && (
+                        <button type="button"
+                          onClick={() => setContactData(prev => ({ ...prev, hero: { ...prev.hero, banner_color: '' } }))}
+                          style={{ padding: '8px 12px', background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', fontSize: '0.8rem', flexShrink: 0 }}>
+                          Xóa
+                        </button>
+                      )}
+                    </div>
+                    <p style={{ fontSize: '0.78rem', color: '#9ca3af', marginTop: '8px', lineHeight: '1.5' }}>
+                      * Ưu tiên: Slideshow &gt; Ảnh đơn &gt; Màu nền &gt; Gradient mặc định
+                    </p>
+                  </div>
+
+                  {/* Card 3: Slideshow nhiều ảnh */}
+                  <div className="sys-settings-card" style={{ gridColumn: '1 / -1' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                      <h4 style={{ color: '#667eea', fontWeight: 'bold' }}>
+                        🖼️ Slideshow nhiều ảnh ({(contactData.hero?.banner_images || []).length} ảnh)
+                      </h4>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        {/* Nút upload nhiều file cùng lúc */}
+                        <label style={{
+                          padding: '8px 14px', background: '#f0fdf4', border: '2px solid #4caf50',
+                          borderRadius: '8px', cursor: 'pointer', fontSize: '0.82rem',
+                          color: '#2d9b6f', fontWeight: '700',
+                          display: 'flex', alignItems: 'center', gap: '6px',
+                          opacity: bannerUploading['slideshow_bulk'] ? 0.6 : 1
+                        }}>
+                          {bannerUploading['slideshow_bulk'] ? '⏳ Đang tải...' : <><FaPlus /> Upload ảnh</>}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            style={{ display: 'none' }}
+                            disabled={bannerUploading['slideshow_bulk']}
+                            onChange={async (e) => {
+                              const files = Array.from(e.target.files);
+                              if (!files.length) return;
+                              setBannerUploading(prev => ({ ...prev, slideshow_bulk: true }));
+                              const urls = [];
+                              for (const file of files) {
+                                await new Promise(resolve => {
+                                  uploadBannerImage(file, (url) => { urls.push(url); resolve(); }, `slide_${Date.now()}`);
+                                });
+                              }
+                              if (urls.length > 0) {
+                                setContactData(prev => ({
+                                  ...prev,
+                                  hero: {
+                                    ...prev.hero,
+                                    banner_images: [...(prev.hero?.banner_images || []), ...urls]
+                                  }
+                                }));
+                              }
+                              setBannerUploading(prev => ({ ...prev, slideshow_bulk: false }));
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                        {/* Nút thêm bằng link */}
+                        <button
+                          type="button"
+                          onClick={() => setContactData(prev => ({
+                            ...prev,
+                            hero: { ...prev.hero, banner_images: [...(prev.hero?.banner_images || []), ''] }
+                          }))}
+                          className="sys-settings-btn sys-settings-btn-primary"
+                          style={{ fontSize: '0.82rem' }}
+                        >
+                          <FaPlus /> Thêm link
+                        </button>
+                      </div>
+                    </div>
+
+                    {(contactData.hero?.banner_images || []).length === 0 && (
+                      <p style={{ color: '#9ca3af', fontSize: '0.85rem', fontStyle: 'italic', padding: '12px 0' }}>
+                        Chưa có ảnh slideshow. Nhấn <strong>"Upload ảnh"</strong> để chọn file từ máy, hoặc <strong>"Thêm link"</strong> để dán URL. Từ 2 ảnh trở lên sẽ tự chạy slideshow.
+                      </p>
+                    )}
+
+                    {/* Preview dạng grid */}
+                    {(contactData.hero?.banner_images || []).length > 0 && (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+                        {(contactData.hero?.banner_images || []).map((imgUrl, idx) => (
+                          <div key={idx} style={{ border: '2px solid #e5e7eb', borderRadius: '10px', overflow: 'hidden', position: 'relative', background: '#f8fafc' }}>
+                            {/* Preview ảnh */}
+                            {imgUrl ? (
+                              <img
+                                src={imgUrl}
+                                alt={`Slide ${idx + 1}`}
+                                style={{ width: '100%', height: '110px', objectFit: 'cover', display: 'block' }}
+                                onError={e => {
+                                  e.target.style.display = 'none';
+                                  e.target.nextSibling.style.display = 'flex';
+                                }}
+                              />
+                            ) : null}
+                            <div style={{ display: imgUrl ? 'none' : 'flex', height: '110px', alignItems: 'center', justifyContent: 'center', color: '#9ca3af', fontSize: '0.8rem', flexDirection: 'column', gap: '4px' }}>
+                              🖼️<span>Chưa có ảnh</span>
+                            </div>
+                            {/* Badge số thứ tự */}
+                            <span style={{ position: 'absolute', top: '6px', left: '6px', background: 'rgba(0,0,0,0.55)', color: 'white', fontSize: '0.72rem', fontWeight: '700', padding: '2px 8px', borderRadius: '12px' }}>
+                              #{idx + 1}
+                            </span>
+                            {/* Nút xóa */}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newImgs = (contactData.hero?.banner_images || []).filter((_, i) => i !== idx);
+                                setContactData(prev => ({ ...prev, hero: { ...prev.hero, banner_images: newImgs } }));
+                              }}
+                              style={{ position: 'absolute', top: '6px', right: '6px', background: '#dc2626', color: 'white', border: 'none', borderRadius: '50%', width: '24px', height: '24px', cursor: 'pointer', fontSize: '0.7rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            >✕</button>
+                            {/* Input URL bên dưới */}
+                            <div style={{ padding: '8px', display: 'flex', gap: '6px', alignItems: 'center', borderTop: '1px solid #f1f5f9' }}>
+                              <input
+                                type="url"
+                                value={imgUrl}
+                                placeholder="Dán link ảnh..."
+                                onChange={(e) => {
+                                  const newImgs = [...(contactData.hero?.banner_images || [])];
+                                  newImgs[idx] = e.target.value;
+                                  setContactData(prev => ({ ...prev, hero: { ...prev.hero, banner_images: newImgs } }));
+                                }}
+                                style={{ flex: 1, fontSize: '0.75rem', border: '1px solid #e5e7eb', borderRadius: '5px', padding: '5px 8px', outline: 'none' }}
+                              />
+                              {/* Upload đổi ảnh */}
+                              <label style={{ cursor: 'pointer', color: '#4caf50', fontSize: '0.85rem', flexShrink: 0 }} title="Đổi ảnh">
+                                📁
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  style={{ display: 'none' }}
+                                  onChange={(e) => {
+                                    const file = e.target.files[0];
+                                    if (file) uploadBannerImage(file, (url) => {
+                                      const newImgs = [...(contactData.hero?.banner_images || [])];
+                                      newImgs[idx] = url;
+                                      setContactData(prev => ({ ...prev, hero: { ...prev.hero, banner_images: newImgs } }));
+                                    }, `slide_${idx}`);
+                                    e.target.value = '';
+                                  }}
+                                />
+                              </label>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Slider thời gian chuyển ảnh */}
+                    {(contactData.hero?.banner_images || []).length > 1 && (
+                      <div style={{ marginTop: '8px', padding: '14px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                        <label className="sys-settings-label">
+                          ⏱️ Thời gian chuyển ảnh: <strong style={{ color: '#667eea' }}>{((contactData.hero?.banner_interval || 4000) / 1000).toFixed(1)}s</strong>
+                        </label>
+                        <input
+                          type="range"
+                          min="2000" max="10000" step="500"
+                          value={contactData.hero?.banner_interval || 4000}
+                          onChange={(e) => setContactData(prev => ({
+                            ...prev,
+                            hero: { ...prev.hero, banner_interval: parseInt(e.target.value) }
+                          }))}
+                          style={{ width: '100%', accentColor: '#667eea', marginTop: '6px' }}
+                        />
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#9ca3af', marginTop: '2px' }}>
+                          <span>2s (nhanh)</span><span>6s</span><span>10s (chậm)</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -3460,6 +3762,100 @@ const SystemSettingsPage = () => {
                       rows={5}
                     />
                   </div>
+                </div>
+              </div>
+            )}
+          </section>
+
+        {/* SECTION 6: SOCIAL LINKS */}
+          <section className="sys-settings-section">
+            <div className="sys-settings-section-header" onClick={() => toggleSection('contact', 'social')}>
+              <h3 className="sys-settings-section-title">6. Mạng xã hội</h3>
+              <div className="sys-settings-section-actions">
+                <button
+                  onClick={(e) => { e.stopPropagation(); saveData('contact', contactData, 'Lưu Mạng xã hội thành công!'); }}
+                  className="sys-settings-section-save-inline" type="button">
+                  <FaSave /> Lưu
+                </button>
+                {openSections.contact?.social ? <FaChevronUp /> : <FaChevronDown />}
+              </div>
+            </div>
+            {openSections.contact?.social && (
+              <div className="sys-settings-section-content">
+                <div className="sys-settings-grid">
+                  <div className="sys-settings-card">
+                    <h4 style={{ marginBottom: '12px', color: '#667eea', fontWeight: 'bold' }}>Liên kết mạng xã hội</h4>
+                    <label className="sys-settings-label">Facebook URL</label>
+                    <input type="url" value={contactData.social_links?.facebook || ''} placeholder="https://facebook.com/page"
+                      onChange={(e) => setContactData(prev => ({ ...prev, social_links: { ...prev.social_links, facebook: e.target.value } }))}
+                      className="sys-settings-input" />
+                    <label className="sys-settings-label">Instagram URL</label>
+                    <input type="url" value={contactData.social_links?.instagram || ''} placeholder="https://instagram.com/page"
+                      onChange={(e) => setContactData(prev => ({ ...prev, social_links: { ...prev.social_links, instagram: e.target.value } }))}
+                      className="sys-settings-input" />
+                    <label className="sys-settings-label">YouTube URL</label>
+                    <input type="url" value={contactData.social_links?.youtube || ''} placeholder="https://youtube.com/channel"
+                      onChange={(e) => setContactData(prev => ({ ...prev, social_links: { ...prev.social_links, youtube: e.target.value } }))}
+                      className="sys-settings-input" />
+                    <label className="sys-settings-label">Zalo URL</label>
+                    <input type="url" value={contactData.social_links?.zalo || ''} placeholder="https://zalo.me/..."
+                      onChange={(e) => setContactData(prev => ({ ...prev, social_links: { ...prev.social_links, zalo: e.target.value } }))}
+                      className="sys-settings-input" />
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* SECTION 7: BRANCHES */}
+          <section className="sys-settings-section">
+            <div className="sys-settings-section-header" onClick={() => toggleSection('contact', 'branches')}>
+              <h3 className="sys-settings-section-title">7. Cơ sở chi nhánh</h3>
+              <div className="sys-settings-section-actions">
+                <button onClick={(e) => { e.stopPropagation(); saveData('contact', contactData, 'Lưu Chi nhánh thành công!'); }}
+                  className="sys-settings-section-save-inline" type="button"><FaSave /> Lưu</button>
+                <button type="button" onClick={(e) => { e.stopPropagation(); addArrayItem(setContactData, 'branches', { name: '', address: '', phone: '', hours: '', map_embed: '', is_main: false }); }}
+                  className="sys-settings-btn sys-settings-btn-primary"><FaPlus /> Thêm</button>
+                {openSections.contact?.branches ? <FaChevronUp /> : <FaChevronDown />}
+              </div>
+            </div>
+            {openSections.contact?.branches && (
+              <div className="sys-settings-section-content">
+                <div className="sys-settings-grid">
+                  {(contactData.branches || []).map((branch, index) => (
+                    <div key={index} className="sys-settings-card">
+                      <h4 style={{ marginBottom: '12px', color: '#667eea', fontWeight: 'bold' }}>Chi nhánh {index + 1}</h4>
+                      <label className="sys-settings-label">Tên cơ sở</label>
+                      <input type="text" value={branch.name || ''} placeholder="Cơ sở chính - Quận 1"
+                        onChange={(e) => handleArrayChange(setContactData, 'branches', index, 'name', e.target.value)}
+                        className="sys-settings-input" />
+                      <label className="sys-settings-label">Địa chỉ</label>
+                      <input type="text" value={branch.address || ''} placeholder="123 Nguyễn Huệ, Q.1, TP.HCM"
+                        onChange={(e) => handleArrayChange(setContactData, 'branches', index, 'address', e.target.value)}
+                        className="sys-settings-input" />
+                      <label className="sys-settings-label">Số điện thoại</label>
+                      <input type="text" value={branch.phone || ''} placeholder="(028) 3822 1234"
+                        onChange={(e) => handleArrayChange(setContactData, 'branches', index, 'phone', e.target.value)}
+                        className="sys-settings-input" />
+                      <label className="sys-settings-label">Giờ làm việc</label>
+                      <input type="text" value={branch.hours || ''} placeholder="T2-T7: 7:00-20:00 | CN: 8:00-17:00"
+                        onChange={(e) => handleArrayChange(setContactData, 'branches', index, 'hours', e.target.value)}
+                        className="sys-settings-input" />
+                      <label className="sys-settings-label">Google Map Embed URL</label>
+                      <input type="url" value={branch.map_embed || ''} placeholder="https://www.google.com/maps/embed?pb=..."
+                        onChange={(e) => handleArrayChange(setContactData, 'branches', index, 'map_embed', e.target.value)}
+                        className="sys-settings-input" />
+                      <label className="sys-settings-label" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                        <input type="checkbox" checked={branch.is_main || false}
+                          onChange={(e) => handleArrayChange(setContactData, 'branches', index, 'is_main', e.target.checked)} />
+                        Đây là cơ sở chính
+                      </label>
+                      <button type="button" onClick={() => removeArrayItem(setContactData, 'branches', index)}
+                        className="sys-settings-btn sys-settings-btn-danger" style={{ marginTop: '16px', width: '100%' }}>
+                        <FaTrash /> Xóa
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

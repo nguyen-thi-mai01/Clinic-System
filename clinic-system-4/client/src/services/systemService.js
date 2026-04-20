@@ -557,10 +557,30 @@ const systemService = {
    */
   calculateRefundPreview: async (paymentId) => {
     return api.post('/payments/calculate-refund-preview', { payment_id: paymentId });
+  },
+
+  // ==================== CONTACT PAGE SETTINGS ====================
+  getContactSettings: async () => {
+    try {
+      const response = await api.get('/settings/contact');
+      return response.data;
+    } catch (error) {
+      console.error('Error getting contact settings:', error);
+      return null;
+    }
+  },
+
+  updateContactSettings: async (data) => {
+    try {
+      const response = await api.put('/settings/contact', data);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating contact settings:', error);
+      throw error;
+    }
   }
 
 }; // <-- Đóng object systemService ở đây
-  
 
 
 export default systemService;

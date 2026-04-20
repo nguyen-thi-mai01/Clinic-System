@@ -110,6 +110,19 @@ module.exports = (sequelize) => {
     if (models.SystemSetting) {
       User.hasMany(models.SystemSetting, { foreignKey: 'updated_by' });
     }
+    // ✅ COMMUNITY GROUPS
+    if (models.CommunityGroup) {
+      User.hasMany(models.CommunityGroup, { foreignKey: 'owner_id', as: 'ownedGroups' });
+    }
+    if (models.GroupMember) {
+      User.hasMany(models.GroupMember, { foreignKey: 'user_id', as: 'groupMemberships' });
+    }
+    if (models.GroupPost) {
+      User.hasMany(models.GroupPost, { foreignKey: 'author_id', as: 'groupPosts' });
+    }
+    if (models.GroupJoinRequest) {
+      User.hasMany(models.GroupJoinRequest, { foreignKey: 'user_id', as: 'joinRequests' });
+    }
   };
 
   // Hook để tự động tạo username từ email

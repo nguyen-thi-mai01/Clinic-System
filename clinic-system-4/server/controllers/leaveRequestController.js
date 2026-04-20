@@ -38,17 +38,14 @@ const getLeaveRequestApprovers = async (requesterUserId) => {
     return approvers;
   }
   
-  // 4. Nếu là nhân viên thường, tìm trưởng phòng và nhân viên có quyền approve_leave
+// 4. Nếu là nhân viên thường, tìm trưởng phòng và nhân viên có quyền approve_leave
   const departmentStaff = await models.Staff.findAll({
     where: { 
       department: department,
       user_id: { [Op.ne]: requesterUserId } // Loại trừ chính mình
     },
-    include: [{
-      model: models.User,
-      as: 'user',
-      attributes: ['id']
-    }]
+    // SỬA LỖI: Bỏ include User thừa để tránh lỗi join bảng, chỉ lấy đúng dữ liệu cần thiết
+    attributes: ['user_id', 'rank', 'permissions']
   });
   
   // Thêm trưởng phòng
@@ -57,12 +54,16 @@ const getLeaveRequestApprovers = async (requesterUserId) => {
     approvers.push(manager.user_id);
   }
   
-  // Thêm nhân viên có quyền approve_leave
+  // Thêm nhân viên có quyền approve_leave 
+  // SỬA LỖI: Chặn crash nếu work_shift lưu dạng boolean (true) thay vì mảng (Array)
   for (const staff of departmentStaff) {
-    if (staff.permissions && 
-        staff.permissions.work_shift && 
-        staff.permissions.work_shift.includes('approve_leave')) {
-      approvers.push(staff.user_id);
+    const perms = staff.permissions;
+    if (perms && perms.work_shift) {
+      if (Array.isArray(perms.work_shift) && perms.work_shift.includes('approve_leave')) {
+        approvers.push(staff.user_id);
+      } else if (perms.work_shift === true) {
+        approvers.push(staff.user_id);
+      }
     }
   }
   
@@ -114,14 +115,15 @@ exports.createLeaveRequest = async (req, res) => {
     }
     
     // Kiểm tra trùng lặp đơn nghỉ
+    const targetDateTo = date_to ? date_to : date_from; // SỬA LỖI: Đảm bảo biến không bị undefined
     const overlappingLeave = await models.LeaveRequest.findOne({
       where: {
         user_id: userId,
         status: { [Op.in]: ['pending', 'approved'] },
-        date_from: { [Op.lte]: date_to || date_from }, 
+        date_from: { [Op.lte]: targetDateTo }, 
         [Op.or]: [
           { date_to: { [Op.gte]: date_from } },
-          { date_to: { [Op.is]: null }, date_from: { [Op.eq]: date_from } } 
+          { date_to: null, date_from: { [Op.gte]: date_from } } // SỬA LỖI: Bỏ [Op.is] để tránh lỗi truy vấn Sequelize
         ]
       },
       transaction

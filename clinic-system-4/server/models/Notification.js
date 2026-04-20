@@ -4,7 +4,7 @@ module.exports = (sequelize) => {
   const Notification = sequelize.define('Notification', {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
     user_id: { type: DataTypes.BIGINT, allowNull: false },
-    type: { type: DataTypes.ENUM('otp', 'appointment', 'payment', 'article', 'system', 'other', 'leave_req', 'schedule', 'consultation'), allowNull: false },
+    type: { type: DataTypes.ENUM('otp', 'appointment', 'payment', 'article', 'system', 'other', 'leave_req', 'schedule', 'consultation', 'community'), allowNull: false },
     message: { type: DataTypes.TEXT, allowNull: false },
     is_read: { type: DataTypes.BOOLEAN, defaultValue: false },
     link: { type: DataTypes.STRING(255) },

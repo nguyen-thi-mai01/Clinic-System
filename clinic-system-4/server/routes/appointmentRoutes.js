@@ -29,6 +29,13 @@ router.get('/guest/:token', appointmentController.getAppointmentByToken);
  */
 router.post('/', authenticateToken, appointmentController.createAppointment);
 
+// Walk-in: Tạo lịch hẹn tại quầy (không cần online booking)
+router.post('/walk-in',
+  authenticateToken,
+  authorize('admin', 'staff'),
+  appointmentController.createWalkInAppointment
+);
+
 /**
  * Hoàn thành thanh toán
  * PUT /api/appointments/:id/complete-payment
@@ -89,6 +96,17 @@ router.get('/staff/managed',
   authenticateToken,
   authorize('staff'),
   appointmentController.getStaffManagedAppointments
+);
+
+/**
+ * Staff lâm sàng: Lấy lịch hẹn theo ngày để nhập hồ sơ y tế
+ * GET /api/appointments/staff/clinical-queue
+ * Query: date (default: hôm nay), doctor_id, status, search
+ */
+router.get('/staff/clinical-queue',
+  authenticateToken,
+  authorize('admin', 'staff'),
+  appointmentController.getClinicalQueue
 );
 
 /**

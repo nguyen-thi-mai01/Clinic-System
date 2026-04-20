@@ -333,89 +333,91 @@ router.post(
 
 // ==================== ✅ ADMIN REALTIME MANAGEMENT ROUTES ====================
 // ==================================================================
-// ⚠️ PHÂN QUYỀN REALTIME CHO STAFF SUPPORT
-// Staff Support có quyền giám sát, gửi tin nhắn, xử lý sự cố
+// ⚠️ PHÂN QUYỀN REALTIME CHO STAFF SUPPORT & IT
+// Staff có quyền giám sát, gửi tin nhắn, xử lý sự cố
 // ==================================================================
 
 /**
- * 📋 DANH SÁCH TƯ VẤN REALTIME - Yêu cầu quyền 'consultations:view'
+ * 📋 DANH SÁCH TƯ VẤN REALTIME
  * GET /api/consultations/admin/realtime/all
  */
 router.get(
   '/admin/realtime/all',
   authMiddleware,
-  // ✅ SỬA: Đặt các role vào trong mảng []
-  roleMiddleware('consultations:view', ['admin', 'doctor', 'staff']),
+  // SỬA: Đổi sang quyền consultation_realtime:monitor
+  roleMiddleware('consultation_realtime:monitor', ['admin', 'doctor', 'staff']),
   consultationAdminController.getAllConsultationsRealtime
 );
 
 /**
- * 📡 GIÁM SÁT PHIÊN ĐANG HOẠT ĐỘNG - Yêu cầu quyền 'consultations:view'
+ * 📡 GIÁM SÁT PHIÊN ĐANG HOẠT ĐỘNG
  * GET /api/consultations/admin/realtime/active
  */
 router.get(
   '/admin/realtime/active',
   authMiddleware,
-  // ✅ SỬA: Đặt các role vào trong mảng []
-  roleMiddleware('consultations:view', ['admin', 'doctor', 'staff']),
+  // SỬA: Đổi sang quyền consultation_realtime:monitor
+  roleMiddleware('consultation_realtime:monitor', ['admin', 'doctor', 'staff']),
   consultationAdminController.getActiveConsultations
 );
 
 /**
- * 💬 XEM NỘI DUNG CHAT (Read-only) - Yêu cầu quyền 'consultations:view'
+ * 💬 XEM NỘI DUNG CHAT (Read-only)
  * GET /api/consultations/admin/realtime/:id/messages
  */
 router.get(
   '/admin/realtime/:id/messages',
   authMiddleware,
-  // ✅ SỬA: Đặt các role vào trong mảng []
-  roleMiddleware('consultations:view', ['admin', 'doctor', 'staff']),
+  // SỬA: Đổi sang quyền consultation_realtime:monitor
+  roleMiddleware('consultation_realtime:monitor', ['admin', 'doctor', 'staff']),
   consultationAdminController.getConsultationMessages
 );
 
 /**
- * 📢 GỬI TIN NHẮN HỆ THỐNG - Yêu cầu quyền 'consultations:reply'
+ * 📢 GỬI TIN NHẮN HỆ THỐNG
  * POST /api/consultations/admin/realtime/:id/system-message
- * Staff Support có thể gửi thông báo hệ thống vào phòng chat
  */
 router.post(
   '/admin/realtime/:id/system-message',
   authMiddleware,
-  roleMiddleware('consultations:reply'),
+  // Cho phép staff có quyền reply (CSKH) HOẶC admin
+  roleMiddleware('consultations:reply', ['admin', 'staff']),
   consultationAdminController.sendSystemMessage
 );
 
 /**
- * 🛑 KẾT THÚC PHIÊN THỦ CÔNG - Yêu cầu quyền 'consultations:close'
+ * 🛑 KẾT THÚC PHIÊN THỦ CÔNG
  * PUT /api/consultations/admin/realtime/:id/force-end
- * Dùng khi phiên bị lỗi, cần ngắt kết nối thủ công
  */
 router.put(
   '/admin/realtime/:id/force-end',
   authMiddleware,
-  roleMiddleware('consultations:close'),
+  // SỬA: Đổi sang quyền consultation_realtime:resolve_errors
+  roleMiddleware('consultation_realtime:resolve_errors', ['admin', 'staff']),
   consultationAdminController.forceEndConsultation
 );
 
 /**
- * 🚨 DANH SÁCH SỰ CỐ (Incidents) - Yêu cầu quyền 'consultations:view'
+ * 🚨 DANH SÁCH SỰ CỐ (Incidents)
  * GET /api/consultations/admin/realtime/incidents
  */
 router.get(
   '/admin/realtime/incidents',
   authMiddleware,
-  roleMiddleware('consultations:view'),
+  // SỬA: Đổi sang quyền consultation_realtime:monitor
+  roleMiddleware('consultation_realtime:monitor', ['admin', 'staff']),
   consultationAdminController.getPendingIncidents
 );
 
 /**
- * ✅ XỬ LÝ (ĐÓNG) SỰ CỐ - Yêu cầu quyền 'consultations:close'
+ * ✅ XỬ LÝ (ĐÓNG) SỰ CỐ
  * PUT /api/consultations/admin/realtime/incidents/:id/resolve
  */
 router.put(
   '/admin/realtime/incidents/:id/resolve',
   authMiddleware,
-  roleMiddleware('consultations:close'),
+  // SỬA: Đổi sang quyền consultation_realtime:resolve_errors
+  roleMiddleware('consultation_realtime:resolve_errors', ['admin', 'staff']),
   consultationAdminController.resolveIncident
 );
 

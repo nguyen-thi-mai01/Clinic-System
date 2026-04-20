@@ -1,207 +1,458 @@
 /* client/src/pages/MyMedicalRecordsPage.css */
-/* Giao diện trang Hồ sơ y tế của tôi */
+/* Giao diện trang Hồ sơ y tế của tôi - Phong cách y tế thân thiện */
+
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
 
 :root {
-  /* Màu chủ đạo (Xanh lá y tế) */
-  --mmrp-primary: #22c55e; /* green-500 */
-  --mmrp-primary-dark: #16a34a; /* green-600 */
-  --mmrp-primary-light: #dcfce7; /* green-100 */
-  --mmrp-bg: #f0fdf4; /* green-50 (Màu nền pastel) */
+  --mmrp-primary:        #16a34a;
+  --mmrp-primary-dark:   #15803d;
+  --mmrp-primary-light:  #bbf7d0;
+  --mmrp-primary-bg:     #f0fdf4;
+  --mmrp-accent:         #059669;
 
-  /* Màu chữ */
-  --mmrp-text-primary: #1f2937; /* gray-800 */
-  --mmrp-text-secondary: #4b5563; /* gray-600 */
-  --mmrp-text-light: #6b7280; /* gray-500 */
+  --mmrp-white:          #ffffff;
+  --mmrp-border:         #d1fae5;
+  --mmrp-border-soft:    #e5e7eb;
 
-  /* Màu nền & Viền (Theo style thu nhỏ) */
-  --mmrp-card-bg: #ffffff;
-  --mmrp-border: #e5e7eb; /* gray-200 */
-  --mmrp-input-bg: #f9fafb; /* gray-50 */
-  
-  /* Kích thước (Thu nhỏ) */
-  --mmrp-radius: 6px;
-  --mmrp-font-size-base: 0.875rem; /* 14px */
-  --mmrp-font-size-small: 0.8rem;
-  --mmrp-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --mmrp-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --mmrp-text-primary:   #14532d;
+  --mmrp-text-secondary: #374151;
+  --mmrp-text-light:     #6b7280;
+  --mmrp-text-muted:     #9ca3af;
+
+  --mmrp-badge-bg:       #dcfce7;
+  --mmrp-badge-text:     #166534;
+
+  --mmrp-shadow-sm:      0 1px 3px 0 rgb(0 0 0 / 0.06);
+  --mmrp-shadow:         0 2px 8px -1px rgb(22 163 74 / 0.12), 0 1px 3px rgb(0 0 0 / 0.06);
+  --mmrp-shadow-hover:   0 6px 20px -2px rgb(22 163 74 / 0.2), 0 2px 6px rgb(0 0 0 / 0.07);
+
+  --mmrp-radius-sm:      5px;
+  --mmrp-radius:         8px;
+  --mmrp-radius-lg:      12px;
+
+  --mmrp-fs-xs:          0.72rem;
+  --mmrp-fs-sm:          0.8rem;
+  --mmrp-fs-base:        0.85rem;
+  --mmrp-fs-md:          0.95rem;
+  --mmrp-fs-lg:          1.15rem;
+  --mmrp-fs-xl:          1.4rem;
 }
 
-/* === MAIN LAYOUT === */
-.my-medical-records-page-container {
+/* ===== LAYOUT ===== */
+.MyMedicalRecordsPage-container {
   min-height: 100vh;
-  background-color: var(--mmrp-bg);
-  padding: 1.5rem;
-  font-family: 'Inter', sans-serif;
-  font-size: var(--mmrp-font-size-base);
+  background: linear-gradient(160deg, #f0fdf4 0%, #ecfdf5 60%, #f9fafb 100%);
+  padding: 1.25rem 1rem;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  font-size: var(--mmrp-fs-base);
   color: var(--mmrp-text-secondary);
 }
 
-.my-medical-records-page-wrapper {
-  max-width: 900px;
+.MyMedicalRecordsPage-wrapper {
+  max-width: 780px;
   margin: 0 auto;
 }
 
-/* === HEADER === */
-.my-medical-records-page-header {
+/* ===== HEADER ===== */
+.MyMedicalRecordsPage-header {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  margin-bottom: 2rem;
-  padding: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1.5rem 1rem 1rem;
+  background: var(--mmrp-white);
+  border-radius: var(--mmrp-radius-lg);
+  border: 1px solid var(--mmrp-border);
+  box-shadow: var(--mmrp-shadow-sm);
+  position: relative;
+  overflow: hidden;
 }
-.my-medical-records-page-header svg {
-  font-size: 2.5rem;
+
+.MyMedicalRecordsPage-header::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #16a34a, #059669, #34d399);
+  border-radius: var(--mmrp-radius-lg) var(--mmrp-radius-lg) 0 0;
+}
+
+.MyMedicalRecordsPage-header-icon {
+  width: 44px;
+  height: 44px;
+  background: var(--mmrp-badge-bg);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.6rem;
+}
+
+.MyMedicalRecordsPage-header-icon svg {
+  font-size: 1.3rem;
   color: var(--mmrp-primary);
-  margin-bottom: 0.5rem;
 }
-.my-medical-records-page-header h1 {
-  font-size: 1.75rem;
+
+.MyMedicalRecordsPage-header h1 {
+  font-size: var(--mmrp-fs-xl);
   font-weight: 700;
   color: var(--mmrp-text-primary);
-  margin: 0 0 0.25rem 0;
-}
-.my-medical-records-page-header p {
-  font-size: 1rem;
-  color: var(--mmrp-text-secondary);
-  margin: 0;
-  max-width: 500px;
+  margin: 0 0 0.3rem 0;
+  letter-spacing: -0.3px;
 }
 
-/* === DANH SÁCH HỒ SƠ === */
-.my-medical-records-page-records-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.my-medical-records-page-record-card {
-  background-color: var(--mmrp-card-bg);
-  border: 1px solid var(--mmrp-border);
-  border-radius: var(--mmrp-radius);
-  box-shadow: var(--mmrp-shadow);
-  overflow: hidden;
-  transition: all 0.2s ease-in-out;
-}
-.my-medical-records-page-record-card:hover {
-  box-shadow: var(--mmrp-shadow-md);
-  border-color: var(--mmrp-primary-light);
-}
-
-/* Header Card */
-.my-medical-records-page-card-header {
-  padding: 0.75rem 1rem;
-  background-color: var(--mmrp-input-bg);
-  border-bottom: 1px solid var(--mmrp-border);
-}
-.my-medical-records-page-card-code {
-  font-family: 'monospace';
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--mmrp-primary-dark);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* Body Card */
-.my-medical-records-page-card-body {
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.my-medical-records-page-info-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: var(--mmrp-font-size-base);
-}
-.my-medical-records-page-info-item svg {
+.MyMedicalRecordsPage-header p {
+  font-size: var(--mmrp-fs-sm);
   color: var(--mmrp-text-light);
-  font-size: 0.8rem;
-}
-.my-medical-records-page-info-item strong {
-  color: var(--mmrp-text-secondary);
-  font-weight: 600;
-}
-.my-medical-records-page-info-item span {
-  color: var(--mmrp-text-primary);
+  margin: 0;
+  max-width: 400px;
+  line-height: 1.5;
 }
 
-/* Footer Card */
-.my-medical-records-page-card-footer {
-  padding: 0.75rem 1rem;
-  background-color: var(--mmrp-input-bg);
-  text-align: right;
-  border-top: 1px solid var(--mmrp-border);
-}
-
-.my-medical-records-page-btn-view {
+/* ===== RECORDS COUNT BADGE ===== */
+.MyMedicalRecordsPage-count-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1rem;
-  font-size: var(--mmrp-font-size-small);
+  gap: 0.3rem;
+  margin-top: 0.75rem;
+  padding: 0.2rem 0.65rem;
+  background: var(--mmrp-badge-bg);
+  color: var(--mmrp-badge-text);
+  border-radius: 20px;
+  font-size: var(--mmrp-fs-xs);
   font-weight: 600;
-  background-color: var(--mmrp-primary);
+  border: 1px solid var(--mmrp-primary-light);
+}
+
+/* ===== LIST ===== */
+.MyMedicalRecordsPage-records-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+/* ===== RECORD CARD ===== */
+.MyMedicalRecordsPage-record-card {
+  background: var(--mmrp-white);
+  border: 1px solid var(--mmrp-border-soft);
+  border-radius: var(--mmrp-radius);
+  box-shadow: var(--mmrp-shadow-sm);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.MyMedicalRecordsPage-record-card:hover {
+  box-shadow: var(--mmrp-shadow-hover);
+  border-color: var(--mmrp-primary-light);
+  transform: translateY(-1px);
+}
+
+/* Card header */
+.MyMedicalRecordsPage-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.9rem;
+  background: linear-gradient(90deg, #f0fdf4, #f9fafb);
+  border-bottom: 1px solid var(--mmrp-border);
+}
+
+.MyMedicalRecordsPage-card-code {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: 'Courier New', monospace;
+  font-size: var(--mmrp-fs-sm);
+  font-weight: 700;
+  color: var(--mmrp-primary);
+  letter-spacing: 0.3px;
+}
+
+.MyMedicalRecordsPage-card-code svg {
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+
+.MyMedicalRecordsPage-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.5rem;
+  background: var(--mmrp-badge-bg);
+  color: var(--mmrp-badge-text);
+  border-radius: 20px;
+  font-size: var(--mmrp-fs-xs);
+  font-weight: 600;
+  border: 1px solid var(--mmrp-primary-light);
+}
+
+.MyMedicalRecordsPage-card-status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mmrp-primary);
+}
+
+/* Card body */
+.MyMedicalRecordsPage-card-body {
+  padding: 0.75rem 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.MyMedicalRecordsPage-info-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--mmrp-fs-sm);
+}
+
+.MyMedicalRecordsPage-info-item svg {
+  color: var(--mmrp-primary);
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+.MyMedicalRecordsPage-info-label {
+  color: var(--mmrp-text-light);
+  font-weight: 500;
+  margin-right: 0.1rem;
+}
+
+.MyMedicalRecordsPage-info-value {
+  color: var(--mmrp-text-secondary);
+  font-weight: 600;
+}
+
+/* ===== DOCTOR highlight ===== */
+.MyMedicalRecordsPage-doctor-name {
+  color: var(--mmrp-primary-dark) !important;
+  font-weight: 700 !important;
+}
+
+/* Card footer */
+.MyMedicalRecordsPage-card-footer {
+  padding: 0.5rem 0.9rem;
+  background: #fafafa;
+  border-top: 1px solid var(--mmrp-border-soft);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* ===== BUTTON ===== */
+.MyMedicalRecordsPage-btn-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.85rem;
+  font-size: var(--mmrp-fs-xs);
+  font-weight: 700;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  letter-spacing: 0.2px;
+  background: linear-gradient(135deg, var(--mmrp-primary) 0%, var(--mmrp-accent) 100%);
   color: white;
   border: none;
-  border-radius: var(--mmrp-radius);
+  border-radius: var(--mmrp-radius-sm);
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+  box-shadow: 0 2px 6px rgb(22 163 74 / 0.3);
 }
-.my-medical-records-page-btn-view:hover {
-  background-color: var(--mmrp-primary-dark);
+
+.MyMedicalRecordsPage-btn-view:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgb(22 163 74 / 0.4);
 }
-.my-medical-records-page-btn-view svg:first-child {
-  font-size: 0.8rem;
+
+.MyMedicalRecordsPage-btn-view:active {
+  transform: translateY(0);
 }
-.my-medical-records-page-btn-view svg:last-child {
+
+.MyMedicalRecordsPage-btn-view svg:first-child {
+  font-size: 0.7rem;
+  opacity: 0.9;
+}
+
+.MyMedicalRecordsPage-btn-view svg:last-child {
+  font-size: 0.6rem;
+  opacity: 0.8;
+}
+
+/* ===== SECURITY NOTE ===== */
+.MyMedicalRecordsPage-security-note {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--mmrp-fs-xs);
+  color: var(--mmrp-text-muted);
+  margin-right: auto;
+}
+
+.MyMedicalRecordsPage-security-note svg {
+  color: var(--mmrp-primary-light);
   font-size: 0.7rem;
 }
 
-/* === LOADING / EMPTY === */
-.my-medical-records-page-loading {
+/* ===== LOADING ===== */
+.MyMedicalRecordsPage-loading-container {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
-  min-height: 400px;
-  font-size: 1rem;
+  gap: 0.75rem;
+  min-height: 300px;
+  font-size: var(--mmrp-fs-md);
   font-weight: 600;
-  color: var(--mmrp-primary-dark);
-}
-.my-medical-records-page-spin-icon {
-  font-size: 2rem;
-  animation: mmrp-spin 1s linear infinite;
-}
-@keyframes mmrp-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  color: var(--mmrp-primary);
 }
 
-.my-medical-records-page-empty-state {
+.MyMedicalRecordsPage-spin-icon {
+  font-size: 1.75rem;
+  animation: mmrp-spin 0.9s linear infinite;
+}
+
+@keyframes mmrp-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ===== EMPTY STATE ===== */
+.MyMedicalRecordsPage-empty-state {
   text-align: center;
-  padding: 3rem 1.5rem;
-  background: var(--mmrp-card-bg);
-  border-radius: var(--mmrp-radius);
-  border: 1px dashed var(--mmrp-border);
+  padding: 2.5rem 1.5rem;
+  background: var(--mmrp-white);
+  border-radius: var(--mmrp-radius-lg);
+  border: 1.5px dashed var(--mmrp-border);
 }
-.my-medical-records-page-empty-state svg {
-  font-size: 2.5rem;
-  color: var(--mmrp-text-light);
-  margin-bottom: 1rem;
+
+.MyMedicalRecordsPage-empty-icon {
+  width: 52px;
+  height: 52px;
+  background: var(--mmrp-badge-bg);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 0.85rem;
 }
-.my-medical-records-page-empty-state h3 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--mmrp-text-primary);
-  margin: 0 0 0.5rem 0;
+
+.MyMedicalRecordsPage-empty-icon svg {
+  font-size: 1.4rem;
+  color: var(--mmrp-text-muted);
 }
-.my-medical-records-page-empty-state p {
-  font-size: 0.9rem;
+
+.MyMedicalRecordsPage-empty-state h3 {
+  font-size: var(--mmrp-fs-md);
+  font-weight: 700;
   color: var(--mmrp-text-secondary);
+  margin: 0 0 0.4rem 0;
+}
+
+.MyMedicalRecordsPage-empty-state p {
+  font-size: var(--mmrp-fs-sm);
+  color: var(--mmrp-text-light);
   margin: 0;
+  line-height: 1.5;
+}
+
+/* ===== TABS ===== */
+.MyMedicalRecordsPage-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid var(--mmrp-border);
+}
+
+.MyMedicalRecordsPage-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 1.1rem;
+  font-size: var(--mmrp-fs-sm);
+  font-weight: 600;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  color: var(--mmrp-text-light);
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.MyMedicalRecordsPage-tab:hover {
+  color: var(--mmrp-primary);
+}
+
+.MyMedicalRecordsPage-tab.active {
+  color: var(--mmrp-primary);
+  border-bottom-color: var(--mmrp-primary);
+}
+
+/* ===== TOOLBAR (search + filter) ===== */
+.MyMedicalRecordsPage-toolbar {
+  display: flex;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.MyMedicalRecordsPage-search-wrap {
+  flex: 1;
+  min-width: 180px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.MyMedicalRecordsPage-search-icon {
+  position: absolute;
+  left: 0.65rem;
+  color: var(--mmrp-text-muted);
+  font-size: 0.7rem;
+}
+
+.MyMedicalRecordsPage-search-input {
+  width: 100%;
+  padding: 0.45rem 0.75rem 0.45rem 1.8rem;
+  border: 1px solid var(--mmrp-border-soft);
+  border-radius: var(--mmrp-radius);
+  font-size: var(--mmrp-fs-sm);
+  font-family: 'Be Vietnam Pro', sans-serif;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  background: var(--mmrp-white);
+}
+
+.MyMedicalRecordsPage-search-input:focus {
+  border-color: var(--mmrp-primary);
+  box-shadow: 0 0 0 3px rgb(22 163 74 / 0.1);
+}
+
+.MyMedicalRecordsPage-filter-select {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--mmrp-border-soft);
+  border-radius: var(--mmrp-radius);
+  font-size: var(--mmrp-fs-sm);
+  font-family: 'Be Vietnam Pro', sans-serif;
+  background: var(--mmrp-white);
+  color: var(--mmrp-text-secondary);
+  cursor: pointer;
+  outline: none;
+}
+
+.MyMedicalRecordsPage-filter-select:focus {
+  border-color: var(--mmrp-primary);
+}
+
+/* ===== RESULT COUNT ===== */
+.MyMedicalRecordsPage-result-count {
+  font-size: var(--mmrp-fs-xs);
+  color: var(--mmrp-text-light);
+  margin: 0 0 0.6rem 0;
 }

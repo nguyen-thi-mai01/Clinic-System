@@ -193,8 +193,12 @@ router.get('/:categoryType/:slug', articleController.getByTypeAndSlug);
 
 // ===== ROUTE MẶC ĐỊNH (LIST & CREATE) =====
 
-// 📋 DANH SÁCH BÀI VIẾT - Yêu cầu quyền 'articles:view'
-router.get('/', authenticateToken, roleMiddleware('articles:view'), articleController.getArticles);
+// 4. Lấy danh sách bài viết (Admin/Staff/Doctor xem được bài liên quan)
+router.get('/',
+  authenticateToken, // Sửa từ authMiddleware.verifyToken thành authenticateToken
+  roleMiddleware(null, ['admin', 'staff', 'doctor']),
+  articleController.getArticles
+);
 
 // ➕ TẠO BÀI VIẾT MỚI - Yêu cầu quyền 'articles:create'
 // Staff Content và Doctor có thể tạo bài viết

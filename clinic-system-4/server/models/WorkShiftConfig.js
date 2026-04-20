@@ -12,7 +12,7 @@ module.exports = (sequelize) => {
       type: DataTypes.STRING(50),
       allowNull: false,
       unique: true,
-      comment: 'morning, afternoon, evening'
+      comment: 'morning, afternoon, evening, night' // Cập nhật thêm night
     },
     display_name: {
       type: DataTypes.STRING(100),

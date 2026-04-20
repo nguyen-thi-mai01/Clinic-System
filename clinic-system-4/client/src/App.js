@@ -22,6 +22,7 @@ import OAuthCallback from './pages/OAuthCallback';
 // Public & General
 import HomePage from './pages/HomePage';
 import AboutPage from './pages/AboutPage';
+import ContactPage from './pages/ContactPage';
 import FacilitiesPage from './pages/FacilitiesPage';
 import EquipmentPage from './pages/EquipmentPage';
 import TermsPage from './pages/TermsPage';
@@ -70,6 +71,7 @@ import DoctorAppointmentsPage from './pages/DoctorAppointmentsPage';
 import AppointmentDetailPage from './pages/AppointmentDetailPage';
 import MedicalRecordFormPage from './pages/MedicalRecordFormPage';
 import MedicalRecordViewPage from './pages/MedicalRecordViewPage';
+import DoctorMedicalRecordsPage from './pages/DoctorMedicalRecordsPage';
 import MyMedicalRecordsPage from './pages/MyMedicalRecordsPage';
 
 // Payment (Từ Code 1)
@@ -104,6 +106,7 @@ import ScheduleManagementPage from './pages/ScheduleManagementPage';
 import StatisticsPage from './pages/StatisticsPage';
 import SystemSettingsPage from './pages/SystemSettingsPage';
 import StaffManagementPage from './pages/StaffManagementPage';
+import ContactManagementPage from './pages/ContactManagementPage';
 import ServiceManagementPage from './pages/ServiceManagementPage';
 import ServiceCategoryManagementPage from './pages/ServiceCategoryManagementPage';
 import AppointmentManagementPage from './pages/AppointmentManagementPage';
@@ -111,6 +114,9 @@ import ConsultationRealtimeManagementPage from './pages/ConsultationRealtimeMana
 // [TỪ CODE 2] Thêm Package Management & Forum Management & Report Management
 import ConsultationPackageManagementPage from './pages/ConsultationPackageManagementPage';
 import ForumManagementPage from './pages/ForumManagementPage';
+import CommunityHomePage from './pages/CommunityHomePage';
+import CommunityGroupPage from './pages/CommunityGroupPage';
+import CommunityGroupManagePage from './pages/CommunityGroupManagePage';
 import ReportManagementPage from './pages/ReportManagementPage';
 
 // Toast & CSS
@@ -208,6 +214,7 @@ function App() {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/gioi-thieu" element={<AboutPage />} />
             <Route path="/ve-chung-toi" element={<AboutPage />} />
+            <Route path="/lien-he" element={<ContactPage />} /> {/* <-- THÊM DÒNG NÀY */}
             <Route path="/co-so-vat-chat" element={<FacilitiesPage />} />
             <Route path="/trang-thiet-bi" element={<EquipmentPage />} />
             <Route path="/terms" element={<TermsPage />} />
@@ -216,7 +223,7 @@ function App() {
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/chinh-sach-bao-mat" element={<PrivacyPolicyPage />} />
             <Route path="/bao-mat" element={<PrivacyPolicyPage />} />
-            <Route path="/health-forum" element={<HealthForumPage />} />
+            {/* Đã xóa route /health-forum ở đây để mang xuống gộp bên dưới */}
             <Route path="/tra-cuu-ket-qua" element={<LookupResultPage />} />
             
             {/* [TỪ CODE 2] ROUTE TÌM KIẾM */}
@@ -242,11 +249,15 @@ function App() {
             <Route path="/benh-ly/:slug" element={<ArticleOrCategoryPage type="benh_ly" />} />
             <Route path="/bai-viet/:slug" element={<ArticleDetailPage />} />
             <Route path="/danh-muc/:slug" element={<CategoryArticlesPage />} />
-            <Route path="/dien-dan-suc-khoe" element={<ForumPage />} />
-            <Route path="/dien-dan-suc-khoe/cau-hoi/:id" element={<QuestionDetailPage />} />
-            <Route path="/forum/question/:id" element={<QuestionDetailPage />} />
             
-            {/* ✅ MY FORUM PAGE - Câu hỏi của tôi / Đã lưu / Yêu thích */}
+            {/* ĐÃ THAY FORUM PAGE CŨ BẰNG HEALTH FORUM PAGE MỚI */}
+            <Route path="/dien-dan-suc-khoe" element={<HealthForumPage />} />
+            <Route path="/health-forum" element={<Navigate to="/dien-dan-suc-khoe" replace />} />
+            
+            {/* ✅ COMMUNITY GROUPS */}
+            <Route path="/quan-ly-nhom-cong-dong" element={<ProtectedRoute requiredRole={['admin','staff','doctor']}><CommunityGroupManagePage mode="manage" /></ProtectedRoute>} />
+            
+            {/* ✅ MY FORUM PAGE - Câu hỏi của tôi / Đã lưu / import CommunityGroupManagePage from './pages/CommunityGroupManagePage'; thích */}
             <Route 
               path="/dien-dan-cua-toi" 
               element={
@@ -287,7 +298,11 @@ function App() {
             <Route path="/dat-lich-hen" element={<ProtectedRoute requiredRole="patient"><AppointmentBookingPage /></ProtectedRoute>} />
             <Route path="/thanh-toan/:appointmentId" element={<ProtectedRoute requiredRole="patient"><PaymentPage /></ProtectedRoute>} />
             <Route path="/ho-so-y-te" element={<ProtectedRoute requiredRole="patient"><MedicalRecordViewPage /></ProtectedRoute>} />
-            <Route path="/danh-sach-ho-so" element={<ProtectedRoute requiredRole="patient"><MyMedicalRecordsPage /></ProtectedRoute>} />
+            <Route path="/danh-sach-ho-so" element={
+              <ProtectedRoute requiredRole={['patient', 'doctor', 'admin', 'staff']}>
+                <MyMedicalRecordsPage />
+              </ProtectedRoute>
+            } />
             
             <Route path="/lich-hen-cua-toi" element={<ProtectedRoute requiredRole={['patient', 'doctor']}><AppointmentPageDispatcher /></ProtectedRoute>} />
             <Route path="/my-appointments" element={<Navigate to="/lich-hen-cua-toi" replace />} /> 
@@ -322,19 +337,24 @@ function App() {
 
             <Route path="/quan-ly-benh-nhan" element={<ProtectedRoute requiredRole={['admin', 'staff']}><UsersPage defaultRole="patient" /></ProtectedRoute>} />
             <Route path="/quan-ly-bac-si" element={<ProtectedRoute requiredRole={['admin', 'staff']}><UsersPage defaultRole="doctor" /></ProtectedRoute>} />
-            <Route path="/ho-so-benh-an" element={<ProtectedRoute requiredRole={['admin', 'staff', 'doctor']}><MedicalRecordViewPage mode="management" /></ProtectedRoute>} />
+            <Route path="/ho-so-benh-an" element={
+              <ProtectedRoute requiredRole={['admin', 'staff', 'doctor']}>
+                <DoctorMedicalRecordsPage />
+              </ProtectedRoute>
+            } />
 
             {/* ========== 9. ADMIN ========== */}
             <Route path="/quan-ly-nguoi-dung" element={<ProtectedRoute requiredRole="admin"><UsersPage /></ProtectedRoute>} />
             <Route path="/admin/phan-cong-nhan-su" element={<ProtectedRoute requiredRole="admin"><StaffManagementPage openAssignment={true} /></ProtectedRoute>} />
             {/* CẬP NHẬT: Cho phép cả admin và staff (manager) truy cập */}
             <Route path="/quan-ly-nhan-vien" element={<ProtectedRoute requiredRole={['admin', 'staff']}><StaffManagementPage /></ProtectedRoute>} />
+            <Route path="/quan-ly-lien-he" element={<ProtectedRoute><ContactManagementPage /></ProtectedRoute>} />
             <Route path="/quan-ly-chuyen-khoa" element={<ProtectedRoute requiredRole="admin"><SpecialtyManagementPage /></ProtectedRoute>} />
             <Route path="/quan-ly-danh-muc" element={<ProtectedRoute requiredRole="admin"><CategoryManagementPage /></ProtectedRoute>} />
             
             {/* 🔐 QUẢN LÝ BÀI VIẾT - Yêu cầu quyền articles module */}
             <Route path="/quan-ly-bai-viet" element={
-              <PermissionRoute requiredRole={['admin', 'staff']}>
+              <PermissionRoute requiredRole={['admin', 'staff', 'doctor']}>
                 <ArticleManagementPage />
               </PermissionRoute>
             } />
@@ -364,15 +384,29 @@ function App() {
             } />
             
             {/* Entity Management (Quản lý Thuốc/Bệnh lý) */}
-            <Route path="/quan-ly-thuoc" element={<ProtectedRoute requiredRole={['admin', 'staff', 'doctor']}><EntityManagementPage entityType="medicine" /></ProtectedRoute>} />
-            <Route path="/quan-ly-benh-ly" element={<ProtectedRoute requiredRole={['admin', 'staff', 'doctor']}><EntityManagementPage entityType="disease" /></ProtectedRoute>} />
+            {/* THUỐC & BỆNH LÝ */}
+            <Route path="/quan-ly-thuoc" element={<PermissionRoute requiredRole={['admin', 'staff', 'doctor']}><EntityManagementPage entityType="medicine" /></PermissionRoute>} />
+            <Route path="/quan-ly-benh-ly" element={<PermissionRoute requiredRole={['admin', 'staff', 'doctor']}><EntityManagementPage entityType="disease" /></PermissionRoute>} />
             <Route path="/quan-ly-kho-thuoc" element={<ProtectedRoute requiredRole={['admin', 'staff']}><PharmacyStockPage /></ProtectedRoute>} />
 
             <Route path="/quan-ly-lich-lam-viec" element={<ProtectedRoute requiredRole={['admin', 'staff']}><ScheduleManagementPage /></ProtectedRoute>} />
-            <Route path="/quan-ly-lich-hen" element={<ProtectedRoute requiredRole={['admin', 'staff']}><AppointmentManagementPage /></ProtectedRoute>} />
+            <Route 
+              path="/quan-ly-lich-hen" 
+              element={
+                <PermissionRoute requiredRole={['admin', 'staff']} module="appointments">
+                  <AppointmentManagementPage />
+                </PermissionRoute>
+              } 
+            />
             
             {/* Forum & Report Management */}
-            <Route path="/quan-ly-dien-dan" element={<ProtectedRoute requiredRole={['admin', 'staff']}><ForumManagementPage /></ProtectedRoute>} />
+            <Route path="/quan-ly-dien-dan" element={<ForumManagementPage />} />
+            
+            {/* BỎ TRANG COMMUNITY CŨ - CHUYỂN HƯỚNG SANG DIỄN ĐÀN VÀ MỞ SẴN TAB CỘNG ĐỒNG */}
+            <Route path="/cong-dong" element={<Navigate to="/dien-dan-suc-khoe" state={{ activeTab: 'community' }} replace />} />
+            
+            <Route path="/cong-dong/nhom/:slug" element={<CommunityGroupPage />} />
+            <Route path="/quan-ly-nhom-cong-dong" element={<CommunityGroupManagePage />} />
             <Route path="/quan-ly-bao-cao" element={<ProtectedRoute requiredRole="admin"><ReportManagementPage /></ProtectedRoute>} />
             
             <Route path="/thong-ke" element={<ProtectedRoute requiredRole={['admin', 'staff']}><StatisticsPage /></ProtectedRoute>} />

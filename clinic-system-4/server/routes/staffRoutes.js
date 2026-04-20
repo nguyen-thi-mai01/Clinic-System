@@ -15,10 +15,10 @@ router.get('/departments',
   staffController.getDepartments
 );
 
-// Lấy thống kê theo phòng ban (admin only)
+// Lấy thống kê theo phòng ban (admin & staff có quyền)
 router.get('/statistics/by-department',
   authenticateToken,
-  authorize('admin'),
+  authorize('admin', 'staff'),
   staffController.getDepartmentStatistics
 );
 

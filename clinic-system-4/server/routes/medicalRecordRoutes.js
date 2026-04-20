@@ -20,6 +20,24 @@ router.post(
   medicalRecordController.createMedicalRecord
 );
 
+// Staff vận hành lâm sàng nhập vital signs trước khi khám
+// POST /api/medical-records/staff/vitals
+router.post(
+  '/staff/vitals',
+  authenticateToken,
+  authorize('admin', 'staff'),
+  medicalRecordController.inputVitalsByStaff
+);
+
+// Staff cập nhật vitals đã nhập
+// PUT /api/medical-records/staff/vitals/:appointmentId
+router.put(
+  '/staff/vitals/:appointmentId',
+  authenticateToken,
+  authorize('admin', 'staff'),
+  medicalRecordController.updateVitalsByStaff
+);
+
 // Cập nhật Hồ sơ y tế (PUT /api/medical-records/:id)
 router.put(
   '/:id', // id ở đây là ID của MedicalRecord
@@ -36,7 +54,7 @@ router.put(
 router.get(
   '/my-records',
   authenticateToken,
-  authorize('patient'),
+  authorize('patient', 'doctor', 'admin', 'staff'),
   medicalRecordController.getMyMedicalRecords
 );
 // KẾT THÚC SỬA LỖI

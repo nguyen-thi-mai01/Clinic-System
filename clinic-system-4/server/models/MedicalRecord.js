@@ -48,6 +48,23 @@ module.exports = (sequelize) => {
       type: DataTypes.JSON,
       allowNull: true
     },
+    // Chỉ số sinh tồn do Staff nhập trước khi khám
+    vitals_json: {
+      type: DataTypes.JSON,
+      allowNull: true,
+      comment: 'blood_pressure, temperature, weight, height, heart_rate, spo2, note'
+    },
+    // Ghi chú lâm sàng sơ bộ (staff nhập)
+    clinical_note: {
+      type: DataTypes.TEXT,
+      allowNull: true
+    },
+    // Trạng thái: staff_inputted = đã nhập vitals, doctor_completed = bác sĩ đã hoàn thành
+    record_stage: {
+      type: DataTypes.ENUM('none', 'vitals_inputted', 'completed'),
+      defaultValue: 'none',
+      allowNull: false
+    },
     // (MỚI) Cột lưu file ảnh XN
     test_images_json: {
       type: DataTypes.JSON,

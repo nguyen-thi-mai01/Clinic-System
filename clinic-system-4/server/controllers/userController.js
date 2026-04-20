@@ -362,13 +362,18 @@ exports.login = async (req, res, next) => {
     // === LẤY THÔNG TIN PERMISSIONS TRƯỚC KHI TẠO TOKEN ===
     let userPermissions = null;
     if (user.role === 'staff') {
-      const staffProfile = await models.Staff.findOne({ 
-        where: { user_id: user.id },
-        attributes: ['department', 'rank', 'permissions']
-      });
-      if (staffProfile) {
-        userPermissions = staffProfile.permissions;
-      }
+      const staffProfile = await models.Staff.findOne({ where: { user_id: user.id } });
+      if (staffProfile) userPermissions = staffProfile.permissions;
+    } else if (user.role === 'doctor') {
+      const doctorProfile = await models.Doctor.findOne({ where: { user_id: user.id } });
+      userPermissions = doctorProfile?.permissions || { 
+        articles: [
+          'view', 
+          'create', 
+          'suggest_medicine', // Khớp lệnh với Frontend
+          'suggest_disease'   // Khớp lệnh với Frontend
+        ] 
+      };
     }
 
     //  TẠO JWT TOKEN VỚI PERMISSIONS
@@ -2100,19 +2105,19 @@ exports.getMyRoleInfo = async (req, res) => {
     let roleData = null;
     let missing_profile = false;
     let missing_fields = [];
+    // THÊM: role_info cho staff
+    let role_info = null;
 
     // 2. Nếu là Patient, kiểm tra các trường sức khỏe
     if (user.role === 'patient' && user.Patient) {
       roleData = user.Patient;
       
-      // Parse medical_history từ JSON string (nếu lưu dạng string) hoặc object
       let healthInfo = roleData.medical_history;
       if (typeof healthInfo === 'string') {
         try { healthInfo = JSON.parse(healthInfo); } catch (e) {}
       }
       healthInfo = healthInfo || {};
 
-      // Các trường bắt buộc cần có
       const requiredFields = [
         { key: 'blood_type', label: 'Nhóm máu' },
         { key: 'height', label: 'Chiều cao' },
@@ -2131,11 +2136,31 @@ exports.getMyRoleInfo = async (req, res) => {
         missing_profile = true;
       }
       
-      // Gán lại object đã parse để frontend dùng
       roleData.setDataValue('medical_history', healthInfo);
     } 
-    else if (user.role === 'doctor') roleData = user.Doctor;
-    else if (user.role === 'staff') roleData = user.Staff;
+    else if (user.role === 'doctor' && user.Doctor) {
+      roleData = user.Doctor;
+      role_info = {
+        specialty: user.Doctor.specialty_id,
+        permissions: user.Doctor.permissions || {
+          articles: [
+            'view', 
+            'create', 
+            'suggest_medicine', // Đổi lại thành suggest_medicine
+            'suggest_disease'   // Đổi lại thành suggest_disease
+          ]
+        }
+      };
+    }
+    else if (user.role === 'staff' && user.Staff) {
+      roleData = user.Staff;
+      // THÊM: Trả về role_info với permissions mới nhất từ DB
+      role_info = {
+        department: user.Staff.department,
+        rank: user.Staff.rank,
+        permissions: user.Staff.permissions
+      };
+    }
 
     res.json({
       success: true,
@@ -2144,7 +2169,9 @@ exports.getMyRoleInfo = async (req, res) => {
         role: user.role,
         missing_profile,
         missing_fields,
-        roleData
+        roleData,
+        // THÊM: role_info để usePermissions.js đọc được
+        ...(role_info && { role_info })
       }
     });
 

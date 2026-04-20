@@ -58,15 +58,8 @@ const formatFileUrl = (filePath) => {
 exports.createMedicalRecord = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const {
-      appointment_id,
-      diagnosis,
-      symptoms,
-      treatment_plan,
-      advice,
-      follow_up_date, // Nhận đơn thuốc dưới dạng JSON string
-      prescription_json
-    } = req.body;
+    // --- SỬA: Bổ sung is_draft, vitals, clinical_note ---
+    const { appointment_id, diagnosis, symptoms, treatment_plan, advice, follow_up_date, is_draft, vitals, clinical_note } = req.body;
 
     // 1. Kiểm tra Appointment
     const appointment = await models.Appointment.findByPk(appointment_id, {
@@ -88,11 +81,11 @@ exports.createMedicalRecord = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Lịch hẹn này đã có hồ sơ y tế. Vui lòng vào trang cập nhật.' });
     }
 
-    // 3. Xử lý file đã upload (từ medicalUploadMiddleware)
+    // 3. Xử lý file đã upload
     const testImages = req.files?.test_images ? req.files.test_images.map(file => ({
       filename: file.filename,
-      originalname: Buffer.from(file.originalname, 'latin1').toString('utf8'), // Hỗ trợ tên file tiếng Việt
-      url: `/uploads/medical-files/${file.filename}`, // Lưu URL tương đối
+      originalname: Buffer.from(file.originalname, 'latin1').toString('utf8'),
+      url: `/uploads/medical-files/${file.filename}`,
       mimetype: file.mimetype,
       size: file.size
     })) : [];
@@ -105,17 +98,24 @@ exports.createMedicalRecord = async (req, res) => {
       size: file.size
     })) : [];
 
-    // 4. Tạo Record (Model Hook 'beforeCreate' sẽ tự động tạo hash)
+    // --- SỬA: Kiểm tra cờ is_draft để quyết định trạng thái Record ---
+    const recordStatus = is_draft === 'true' ? 'draft' : 'completed';
+
+    // 4. Tạo Record
     const medicalRecord = await models.MedicalRecord.create({
       appointment_id,
-      patient_id: appointment.patient_id, // Lấy từ appointment (có thể null)
+      patient_id: appointment.patient_id,
       doctor_id: appointment.doctor_id,
-      diagnosis,
-      symptoms,
-      treatment_plan,
-      advice,
+      diagnosis: diagnosis || null,
+      symptoms: symptoms || null,
+      treatment_plan: treatment_plan || null,
+      advice: advice || null,
       follow_up_date: follow_up_date || null,
-      prescription_json: prescription_json ? JSON.parse(prescription_json) : null,
+      // --- SỬA: Lưu JSON vitals và clinical_note ---
+      vitals_json: vitals ? JSON.parse(vitals) : null,
+      clinical_note: clinical_note || null,
+      status: recordStatus, // Gán trạng thái draft hoặc completed
+      prescription_json: req.body.prescription_json ? JSON.parse(req.body.prescription_json) : null,
       test_images_json: testImages.length > 0 ? testImages : null,
       report_files_json: reportFiles.length > 0 ? reportFiles : null,
       lookup_code_sent: false
@@ -125,11 +125,14 @@ exports.createMedicalRecord = async (req, res) => {
     const plaintextLookupCode = medicalRecord.plaintext_lookup_code;
     
     // 5. Cập nhật trạng thái Appointment
+    // --- SỬA: Nếu là lưu nháp, đổi status lịch hẹn thành 'in_progress' ---
+    const apptStatus = is_draft === 'true' ? 'in_progress' : 'completed';
     await appointment.update({ 
-      status: 'completed', 
-      completed_at: new Date(), 
+      status: apptStatus, 
+      completed_at: is_draft === 'true' ? null : new Date(), 
       completed_by: req.user.id 
     }, { transaction: t });
+
     
     // 5b. Tạo thông báo cho Bệnh nhân (nếu là user)
     if(appointment.patient_id && appointment.Patient?.User) {
@@ -193,22 +196,16 @@ exports.updateMedicalRecord = async (req, res) => {
   const t = await sequelize.transaction();
   try {
     const { id } = req.params;
+    // --- SỬA: Bổ sung is_draft, vitals, clinical_note ---
     const {
-      diagnosis,
-      symptoms,
-      treatment_plan,
-      advice,
-      follow_up_date,
-      prescription_json,
-      keep_test_images, // Danh sách file ảnh cũ (JSON string)
-      keep_report_files  // Danh sách file báo cáo cũ (JSON string)
+      diagnosis, symptoms, treatment_plan, advice, follow_up_date, prescription_json,
+      keep_test_images, keep_report_files, is_draft, vitals, clinical_note
     } = req.body;
 
     // 1. Tìm Record
     const record = await models.MedicalRecord.findByPk(id, { 
       include: [{
-        model: models.Appointment,
-        as: 'Appointment',
+        model: models.Appointment, as: 'Appointment',
         include: [
           { model: models.Patient, as: 'Patient', include: [{ model: models.User }] },
           { model: models.Doctor, as: 'Doctor', include: [{ model: models.User, as: 'user' }] }
@@ -223,29 +220,19 @@ exports.updateMedicalRecord = async (req, res) => {
 
     // 2. Xử lý file mới
     const newTestImages = req.files?.test_images ? req.files.test_images.map(file => ({
-      filename: file.filename,
-      originalname: Buffer.from(file.originalname, 'latin1').toString('utf8'),
-      url: `/uploads/medical-files/${file.filename}`,
-      mimetype: file.mimetype,
-      size: file.size
+      filename: file.filename, originalname: Buffer.from(file.originalname, 'latin1').toString('utf8'), url: `/uploads/medical-files/${file.filename}`, mimetype: file.mimetype, size: file.size
     })) : [];
 
     const newReportFiles = req.files?.report_files ? req.files.report_files.map(file => ({
-      filename: file.filename,
-      originalname: Buffer.from(file.originalname, 'latin1').toString('utf8'),
-      url: `/uploads/medical-files/${file.filename}`,
-      mimetype: file.mimetype,
-      size: file.size
+      filename: file.filename, originalname: Buffer.from(file.originalname, 'latin1').toString('utf8'), url: `/uploads/medical-files/${file.filename}`, mimetype: file.mimetype, size: file.size
     })) : [];
     
     // 3. Xử lý file cũ
     const keptImages = keep_test_images ? JSON.parse(keep_test_images) : [];
     const keptReports = keep_report_files ? JSON.parse(keep_report_files) : [];
-
     const oldImages = record.test_images_json || [];
     const oldReports = record.report_files_json || [];
 
-    // Hàm tìm file cần xóa
     const findFilesToDelete = (oldFiles, keptFiles) => {
       const keptFilenames = new Set(keptFiles.map(f => f.filename));
       return oldFiles.filter(f => !keptFilenames.has(f.filename));
@@ -258,17 +245,32 @@ exports.updateMedicalRecord = async (req, res) => {
     const finalTestImages = [...keptImages, ...newTestImages];
     const finalReportFiles = [...keptReports, ...newReportFiles];
     
-    // 5. Cập nhật DB
-    await record.update({
-      diagnosis,
-      symptoms,
-      treatment_plan,
-      advice,
-      follow_up_date: follow_up_date || null,
-      prescription_json: prescription_json ? JSON.parse(prescription_json) : null,
+    // --- SỬA: Thiết lập Object cập nhật ---
+    const updateData = {
+      diagnosis: diagnosis || record.diagnosis,
+      symptoms: symptoms || record.symptoms,
+      treatment_plan: treatment_plan || record.treatment_plan,
+      advice: advice || record.advice,
+      follow_up_date: follow_up_date || record.follow_up_date,
+      prescription_json: prescription_json ? JSON.parse(prescription_json) : record.prescription_json,
       test_images_json: finalTestImages.length > 0 ? finalTestImages : null,
       report_files_json: finalReportFiles.length > 0 ? finalReportFiles : null,
-    }, { transaction: t });
+    };
+
+    if (vitals) updateData.vitals_json = JSON.parse(vitals);
+    if (clinical_note) updateData.clinical_note = clinical_note;
+    if (is_draft === 'false') updateData.status = 'completed'; // Nếu Bác sĩ ấn lưu hoàn thành
+
+    // 5. Cập nhật DB
+    await record.update(updateData, { transaction: t });
+
+    // --- SỬA: Nếu Bác sĩ hoàn thành, đổi status lịch hẹn thành 'completed' ---
+    if (is_draft === 'false') {
+      await models.Appointment.update(
+        { status: 'completed', completed_at: new Date(), completed_by: req.user.id },
+        { where: { id: record.appointment_id }, transaction: t }
+      );
+    }
     
     // 5b. Tạo thông báo cập nhật
     const appointment = record.Appointment;
@@ -517,11 +519,14 @@ exports.getMedicalRecordById = async (req, res) => {
     // (Logic check quyền xem chi tiết - tương tự getAppointmentById)
     // Nếu là user, check xem có phải chủ record không
     if (req.user && req.user.role === 'patient') {
-        const patient = await models.Patient.findOne({ where: { user_id: req.user.id } });
-        if (record.patient_id !== patient.id) {
-            return res.status(403).json({ success: false, message: 'Bạn không có quyền xem hồ sơ này' });
-        }
+    const patient = await models.Patient.findOne({ where: { user_id: req.user.id } });
+    if (!patient) {
+        return res.status(403).json({ success: false, message: 'Không tìm thấy thông tin bệnh nhân' });
     }
+    if (parseInt(record.patient_id) !== parseInt(patient.id)) {
+        return res.status(403).json({ success: false, message: 'Bạn không có quyền xem hồ sơ này' });
+    }
+}
     
     res.status(200).json({ success: true, data: record });
   } catch (error) {
@@ -739,20 +744,35 @@ exports.resetLookupCodeByAdmin = async (req, res) => {
 exports.getMyMedicalRecords = async (req, res) => {
   try {
     const userId = req.user.id;
+    const role = req.user.role;
 
-    // 1. Tìm patient_id từ user_id
-    const patient = await models.Patient.findOne({
-      where: { user_id: userId },
-      attributes: ['id']
-    });
+    let whereCondition = {};
 
-    if (!patient) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy thông tin bệnh nhân' });
+    if (role === 'doctor') {
+      const doctor = await models.Doctor.findOne({
+        where: { user_id: userId },
+        attributes: ['id']
+      });
+      if (!doctor) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy thông tin bác sĩ' });
+      }
+      whereCondition = { doctor_id: doctor.id };
+    } else {
+      // patient / admin / staff
+      const patient = await models.Patient.findOne({
+        where: { user_id: userId },
+        attributes: ['id']
+      });
+      if (!patient) {
+        // Trả về mảng rỗng thay vì 404 để frontend hiển thị "chưa có hồ sơ"
+        return res.status(200).json({ success: true, data: [] });
+      }
+      whereCondition = { patient_id: patient.id };
     }
 
-    // 2. Lấy tất cả hồ sơ y tế của patient_id này
+    // 2. Lấy tất cả hồ sơ y tế theo điều kiện
     const records = await models.MedicalRecord.findAll({
-      where: { patient_id: patient.id },
+      where: whereCondition,
       include: [
         {
           model: models.Appointment,
@@ -775,3 +795,99 @@ exports.getMyMedicalRecords = async (req, res) => {
     res.status(500).json({ success: false, message: 'Lỗi máy chủ khi lấy hồ sơ y tế' });
   }
 };
+
+/**
+ * Staff lâm sàng nhập vital signs cho lịch hẹn
+ * POST /api/medical-records/staff/vitals
+ * Body: { appointment_id, blood_pressure, temperature, weight, height, heart_rate, spo2, clinical_note }
+ */
+exports.inputVitalsByStaff = async (req, res) => {
+  try {
+    const { appointment_id, blood_pressure, temperature, weight, height, heart_rate, spo2, clinical_note } = req.body;
+
+    if (!appointment_id) {
+      return res.status(400).json({ success: false, message: 'Thiếu appointment_id' });
+    }
+
+    // Kiểm tra lịch hẹn tồn tại và là loại offline
+    const appointment = await models.Appointment.findOne({
+      where: { id: appointment_id, appointment_type: 'offline' }
+    });
+
+    if (!appointment) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy lịch hẹn khám dịch vụ' });
+    }
+
+    const vitals = { blood_pressure, temperature, weight, height, heart_rate, spo2 };
+    // Loại bỏ field rỗng
+    Object.keys(vitals).forEach(k => { if (!vitals[k]) delete vitals[k]; });
+
+    // Kiểm tra đã có MedicalRecord chưa
+    let record = await models.MedicalRecord.findOne({ where: { appointment_id } });
+
+    if (record) {
+      // Cập nhật vitals vào record đã có
+      await record.update({
+        vitals_json: vitals,
+        clinical_note: clinical_note || record.clinical_note,
+        record_stage: record.record_stage === 'completed' ? 'completed' : 'vitals_inputted'
+      });
+    } else {
+      // Tạo record mới chỉ với vitals (chưa có diagnosis → staff chưa điền kết luận)
+      record = await models.MedicalRecord.create({
+        appointment_id,
+        patient_id: appointment.patient_id,
+        doctor_id: appointment.doctor_id,
+        diagnosis: '(Chờ bác sĩ nhập)', // placeholder
+        vitals_json: vitals,
+        clinical_note: clinical_note || null,
+        record_stage: 'vitals_inputted'
+      });
+
+      // Cập nhật trạng thái hồ sơ trên lịch hẹn
+      await appointment.update({ medical_record_status: 'has_record' });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Đã lưu chỉ số sinh tồn thành công',
+      data: record
+    });
+
+  } catch (error) {
+    console.error('ERROR in inputVitalsByStaff:', error);
+    res.status(500).json({ success: false, message: 'Lỗi máy chủ' });
+  }
+};
+
+/**
+ * Staff cập nhật vitals đã nhập
+ * PUT /api/medical-records/staff/vitals/:appointmentId
+ */
+exports.updateVitalsByStaff = async (req, res) => {
+  try {
+    const { appointmentId } = req.params;
+    const { blood_pressure, temperature, weight, height, heart_rate, spo2, clinical_note } = req.body;
+
+    const record = await models.MedicalRecord.findOne({ where: { appointment_id: appointmentId } });
+    if (!record) {
+      return res.status(404).json({ success: false, message: 'Chưa có hồ sơ cho lịch hẹn này' });
+    }
+
+    const vitals = { blood_pressure, temperature, weight, height, heart_rate, spo2 };
+    Object.keys(vitals).forEach(k => { if (!vitals[k]) delete vitals[k]; });
+
+    await record.update({
+      vitals_json: { ...(record.vitals_json || {}), ...vitals },
+      clinical_note: clinical_note !== undefined ? clinical_note : record.clinical_note
+    });
+
+    res.status(200).json({ success: true, message: 'Đã cập nhật chỉ số sinh tồn', data: record });
+
+  } catch (error) {
+    console.error('ERROR in updateVitalsByStaff:', error);
+    res.status(500).json({ success: false, message: 'Lỗi máy chủ' });
+  }
+};
+
+module.exports = exports;

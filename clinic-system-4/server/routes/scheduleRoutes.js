@@ -60,10 +60,18 @@ router.delete('/:id',
  * POST /api/schedules/register-flexible
  * Body: { schedule_type: 'fixed' | 'flexible', weekly_schedule_json: {...} }
  */
+// server/routes/scheduleRoutes.js
 router.post('/register-flexible',
   authenticateToken,
-  roleMiddleware('work_shift:register_shift'),
+  roleMiddleware(null, ['doctor', 'staff']),
   scheduleController.registerOrUpdateFlexibleSchedule
+);
+
+// THÊM MỚI: Clinical staff đăng ký lịch hộ bác sĩ được gán
+router.post('/register-flexible/for-doctor/:doctorId',
+  authenticateToken,
+  roleMiddleware('clinical:register_for_doctor'),
+  scheduleController.registerOrUpdateFlexibleSchedule  // controller cần đọc req.params.doctorId thay req.user.id
 );
 
 /**
@@ -72,7 +80,7 @@ router.post('/register-flexible',
  */
 router.get('/my-schedule-registration',
   authenticateToken,
-  roleMiddleware('work_shift:register_shift'),
+  roleMiddleware(null, ['doctor', 'staff']),
   scheduleController.getMyScheduleRegistration
 );
 
@@ -119,7 +127,7 @@ router.put('/reject-registration/:id',
  */
 router.post('/register-overtime',
   authenticateToken,
-  roleMiddleware('work_shift:register_overtime'),
+  roleMiddleware(null, ['doctor', 'staff']),
   scheduleController.registerOvertime
 );
 

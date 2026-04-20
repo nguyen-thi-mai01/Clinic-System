@@ -22,7 +22,12 @@ import { ConsultationStatistics } from '../components/consultation/ConsultationS
 
 const ConsultationRealtimeManagementPage = () => {
   const { user } = useAuth();
-  const isSystemStaff = user?.department === 'system' || user?.staff?.department === 'system';
+  const isSystemStaff = user?.role === 'staff' && (
+    user?.department === 'system' ||
+    user?.staff?.department === 'system' ||
+    user?.role_info?.department === 'system' ||
+    user?.roleData?.department === 'system'
+  );
   const isAdmin = user?.role === 'admin';
   const location = useLocation();
 
@@ -36,7 +41,13 @@ const ConsultationRealtimeManagementPage = () => {
   
   const [activeTab, setActiveTab] = useState(() => {
     const params = new URLSearchParams(location.search);
-    return params.get('tab') || 'list';
+    const tabFromUrl = params.get('tab');
+    if (tabFromUrl) return tabFromUrl;
+    // System staff chỉ có tab monitor → default vào monitor
+    const storedUser = (() => { try { return JSON.parse(localStorage.getItem('user')); } catch { return null; } })();
+    const dept = storedUser?.department || storedUser?.staff?.department || storedUser?.role_info?.department;
+    if (dept === 'system') return 'monitor';
+    return 'list';
   });
 
   const [loading, setLoading] = useState(true);
@@ -191,7 +202,7 @@ const ConsultationRealtimeManagementPage = () => {
       </div>
 
       {/* Dashboard Stats */}
-      {dashboardStats && (
+      {dashboardStats && !isSystemStaff && (
         <div className="crm-stats-grid">
           <div className="crm-stat-card">
             <div className="crm-stat-icon-box crm-bg-primary">
@@ -235,15 +246,32 @@ const ConsultationRealtimeManagementPage = () => {
         </div>
       )}
 
+      {/* Stats riêng cho System Staff: chỉ hiện số sự cố */}
+      {isSystemStaff && dashboardStats && (
+        <div className="crm-stats-grid">
+          <div className="crm-stat-card">
+            <div className="crm-stat-icon-box" style={{ background: '#fee2e2' }}>
+              <FaExclamationTriangle style={{ color: '#dc2626' }} />
+            </div>
+            <div className="crm-stat-content">
+              <h3>{dashboardStats.active_consultations || 0}</h3>
+              <p>Phiên đang hoạt động</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Navigation Tabs */}
       <div className="crm-tabs-wrapper">
         <div className="crm-tabs">
-          <button
-            className={`crm-tab ${activeTab === 'list' ? 'active' : ''}`}
-            onClick={() => setActiveTab('list')}
-          >
-            <FaCalendarAlt /> Danh sách
-          </button>
+          {!isSystemStaff && (
+            <button
+              className={`crm-tab ${activeTab === 'list' ? 'active' : ''}`}
+              onClick={() => setActiveTab('list')}
+            >
+              <FaCalendarAlt /> Danh sách
+            </button>
+          )}
           
           {(isAdmin || isSystemStaff) && (
             <button
@@ -302,11 +330,18 @@ const ConsultationRealtimeManagementPage = () => {
           </div>
         )}
 
-        {activeTab === 'list' && (
+        {activeTab === 'list' && !isSystemStaff && (
           <ConsultationRealtimeList 
             initialType={currentType} 
             doctorId={selectedDoctorId} 
           />
+        )}
+
+        {activeTab === 'list' && isSystemStaff && (
+          <div style={{ padding: '40px', textAlign: 'center', color: '#9ca3af' }}>
+            <FaExclamationTriangle style={{ fontSize: '2rem', marginBottom: '12px' }} />
+            <p>Bộ phận Hệ thống & IT không có quyền xem danh sách tư vấn.</p>
+          </div>
         )}
 
         {activeTab === 'monitor' && (

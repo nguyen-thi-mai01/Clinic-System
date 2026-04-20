@@ -12,26 +12,29 @@ const DEPARTMENT_PERMISSIONS = {
   // PHÒNG VẬN HÀNH LÂM SÀNG (CLINICAL)
   // ========================================
   clinical: {
-    name: 'Vận hành lâm sàng',
-    description: 'Quản lý bác sĩ, lịch khám, cuộc hẹn',
     staff_permissions: {
-      appointments: ['view', 'create', 'edit'],
-      doctors: ['view'],
-      work_shift: ['register_shift', 'register_leave', 'register_overtime'],
-      patients: ['view'],
-      medical_records: ['view'],
-      // --- THÊM DÒNG DƯỚI ĐÂY ---
-      consultations: ['view', 'create', 'edit', 'cancel', 'approve'] 
+      forum: ['view_questions', 'create_question', 'delete_question', 'hide_question', 'comment_question', 'save_question', 'interact_question', 'report_question', 'search_question'],
+      appointments: ['view', 'cancel', 'reject', 'approve', 'verify_payment', 'update_status', 'resend_code', 'view_reviews'],
+      consultations: ['view', 'notify_time', 'monitor'],
+      medical_records: ['view', 'edit'],
+      articles: ['view', 'save', 'share', 'report', 'view_related'],
+      medicines: ['view'],
+      diseases: ['view'],
+      work_shift: ['view_personal', 'view_doctors', 'register_shift', 'register_overtime', 'register_leave'],
+      patients: ['view']
     },
     manager_permissions: {
-      appointments: ['view', 'create', 'edit', 'cancel', 'approve'],
+      forum: ['view_questions', 'create_question', 'delete_question', 'hide_question', 'comment_question', 'save_question', 'interact_question', 'report_question', 'search_question', 'moderate_questions'],
+      appointments: ['view', 'create', 'edit', 'cancel', 'reject', 'approve', 'verify_payment', 'update_status', 'resend_code', 'view_reviews', 'assign_doctor'],
+      consultations: ['view', 'create', 'edit', 'cancel', 'approve', 'assign', 'close', 'notify_time', 'monitor'],
+      medical_records: ['view', 'create', 'edit', 'edit_vitals'],
+      articles: ['view', 'save', 'share', 'report', 'view_related'],
+      medicines: ['view', 'create', 'edit'],
+      diseases: ['view', 'create', 'edit'],
+      work_shift: ['approve_shift', 'approve_leave', 'approve_overtime', 'register_shift', 'register_leave', 'register_overtime', 'view_personal', 'view_doctors'],
       doctors: ['view', 'edit', 'assign', 'manage_schedule'],
-      work_shift: ['approve_shift', 'approve_leave', 'approve_overtime', 'register_shift', 'register_leave', 'register_overtime'],
       patients: ['view', 'edit'],
-      medical_records: ['view', 'edit'],
-      staff_management: ['view', 'assign_permissions'],
-      // --- THÊM DÒNG DƯỚI ĐÂY ---
-      consultations: ['view', 'create', 'edit', 'cancel', 'approve', 'assign', 'close']
+      staff_management: ['view', 'assign_permissions']
     }
   },
 
@@ -40,28 +43,24 @@ const DEPARTMENT_PERMISSIONS = {
   // ========================================
   system: {
     name: 'Hệ thống & IT',
-    description: 'Quản lý hệ thống, cấu hình, bảo mật',
+    description: 'Quản lý hệ thống, cấu hình và giám sát sự cố',
     staff_permissions: {
       system_settings: ['view'],
-      services: ['view'],
-      service_categories: ['view'],
-      specialties: ['view'],
-      categories: ['view'],
-      work_shift: ['register_shift', 'register_leave', 'register_overtime']
+      consultation_realtime: ['monitor'], 
+      video_call: ['monitor'],
+      staff_management: ['view']
     },
     manager_permissions: {
       system_settings: ['view', 'edit'],
-      services: ['view', 'create', 'edit', 'delete', 'hide'],
-      service_categories: ['view', 'create', 'edit', 'delete', 'hide'],
-      specialties: ['view', 'create', 'edit', 'delete'],
-      categories: ['view', 'create', 'edit', 'delete'],
-      users: ['view', 'manage_roles'],
       homepage: ['view', 'edit'],
       about_page: ['view', 'edit'],
-      service_pages: ['view', 'edit'],
-      work_shift: ['approve_shift', 'approve_leave', 'approve_overtime', 'register_shift', 'register_leave', 'register_overtime'],
-      staff_management: ['view', 'assign_permissions'],
-      system_logs: ['view']
+      contact_page: ['view', 'edit'], 
+      terms_page: ['view', 'edit'],
+      users: ['view', 'manage_roles'],
+      consultation_realtime: ['monitor', 'resolve_errors'], 
+      video_call: ['monitor', 'resolve_errors'], 
+      system_logs: ['view', 'manage'],
+      staff_management: ['view', 'assign_permissions']
     }
   },
 

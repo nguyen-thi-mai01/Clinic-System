@@ -307,10 +307,21 @@ exports.getSchedules = async (req, res) => {
     if (req.user.role === 'admin') {
       if (user_id) whereClause.user_id = user_id;
     } else if (req.user.role === 'staff') {
-      // Nếu Staff gửi user_id lên (đang xem lịch bác sĩ), dùng ID đó
-      // (Nếu không gửi, mặc định xem lịch của chính Staff)
-      if (user_id) whereClause.user_id = user_id;
-      else whereClause.user_id = req.user.id;
+      if (user_id) {
+        // Nếu staff chỉ định xem lịch của bác sĩ cụ thể
+        // → Kiểm tra xem bác sĩ đó có trong managed_doctors không
+        const staffProfile = await models.Staff.findOne({ where: { user_id: req.user.id } });
+        const isManagedDoctor = staffProfile?.canManageDoctor
+          ? staffProfile.canManageDoctor(user_id)
+          : true; // fallback: nếu không có instance method thì cho qua
+        
+        if (!isManagedDoctor && req.user.id !== parseInt(user_id)) {
+          return res.status(403).json({ success: false, message: 'Bạn không có quyền xem lịch của nhân sự này.' });
+        }
+        whereClause.user_id = user_id;
+      } else {
+        whereClause.user_id = req.user.id;
+      }
     } else {
       // Doctor/Patient chỉ xem của mình
       whereClause.user_id = req.user.id; 
@@ -641,9 +652,31 @@ exports.exportSchedules = async (req, res) => {
 exports.registerOrUpdateFlexibleSchedule = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const { schedule_type, weekly_schedule_json } = req.body;
-    const user_id = req.user.id;
-    const user = req.user; // { id, role, full_name }
+    const { schedule_type, weekly_schedule_json, target_doctor_id } = req.body;
+    const requester = req.user; // Người thực sự gửi request
+
+    // Clinical staff đăng ký hộ bác sĩ
+    let user_id = requester.id;
+    let user = requester;
+
+    if (target_doctor_id && requester.role === 'staff') {
+      // Xác minh staff này có quyền quản lý doctor đó không
+      const staffProfile = await models.Staff.findOne({ where: { user_id: requester.id }, transaction: t });
+      if (!staffProfile || !staffProfile.canManageDoctor(target_doctor_id)) {
+        await t.rollback();
+        return res.status(403).json({ success: false, message: 'Bạn không được phép đăng ký lịch cho bác sĩ này.' });
+      }
+      const doctorUser = await models.Doctor.findByPk(target_doctor_id, {
+        include: [{ model: models.User, as: 'user', attributes: ['id', 'role', 'full_name'] }],
+        transaction: t
+      });
+      if (!doctorUser) {
+        await t.rollback();
+        return res.status(404).json({ success: false, message: 'Không tìm thấy bác sĩ.' });
+      }
+      user_id = doctorUser.user_id;
+      user = { id: doctorUser.user_id, role: 'doctor', full_name: doctorUser.user.full_name };
+    }
 
     if (!['fixed', 'flexible'].includes(schedule_type)) {
       await t.rollback();
@@ -696,13 +729,15 @@ exports.registerOrUpdateFlexibleSchedule = async (req, res) => {
     }
     
     // Gửi thông báo cho trưởng phòng và Admin
+    const onBehalf = (target_doctor_id && requester.role === 'staff')
+      ? ` (do ${requester.full_name} đăng ký hộ)`
+      : '';
     const notifMessage = isUpdate
-      ? `${user.full_name} vừa CẬP NHẬT đăng ký lịch làm việc.`
-      : `${user.full_name} vừa gửi đăng ký lịch làm việc MỚI.`;
+      ? `${user.full_name} vừa CẬP NHẬT đăng ký lịch làm việc${onBehalf}.`
+      : `${user.full_name} vừa gửi đăng ký lịch làm việc MỚI${onBehalf}.`;
       
     await notifyDepartmentManagersAndAdmins({
       message: notifMessage,
-      // Dẫn link tới tab Quản lý đơn, và highlight đơn đó
       link: `/quan-ly-lich-lam-viec?tab=manage-registrations&sub_tab=flexible&highlight=${registration.id}`,
       user_type: user.role === 'doctor' ? 'doctor' : 'staff',
       user_id: user.id,

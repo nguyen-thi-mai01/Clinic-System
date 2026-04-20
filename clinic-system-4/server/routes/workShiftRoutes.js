@@ -32,4 +32,53 @@ router.put('/config',
   workShiftController.updateWorkShiftConfig
 );
 
+// ================================================================
+// CA THU NGÂN — CASHIER SHIFT ROUTES
+// ================================================================
+const { authorize } = require('../middleware/authMiddleware');
+
+// Nhân viên: xem ca hiện tại của mình
+router.get('/cashier/current',
+  authenticateToken,
+  authorize('staff', 'admin'),
+  workShiftController.getCurrentCashierShift
+);
+
+// Nhân viên: mở ca
+router.post('/cashier/start',
+  authenticateToken,
+  authorize('staff', 'admin'),
+  workShiftController.startCashierShift
+);
+
+// Nhân viên: đóng ca
+router.post('/cashier/end',
+  authenticateToken,
+  authorize('staff', 'admin'),
+  workShiftController.endCashierShift
+);
+
+// Nhân viên: xem lịch sử ca của mình
+router.get('/cashier/history',
+  authenticateToken,
+  authorize('staff', 'admin'),
+  workShiftController.getMyCashierShiftHistory
+);
+
+// Admin: xem tất cả ca
+router.get('/cashier/all',
+  authenticateToken,
+  authorize('admin'),
+  workShiftController.getAllCashierShifts
+);
+
+// Admin: xét duyệt ca chênh lệch
+router.put('/cashier/:id/review',
+  authenticateToken,
+  authorize('admin'),
+  workShiftController.reviewCashierShift
+);
+
+
+
 module.exports = router;

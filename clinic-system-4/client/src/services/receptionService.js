@@ -1,9 +1,10 @@
 import api from './api';
 
-// --- CA LÀM VIỆC ---
-const startShift = (data) => api.post('/work-shifts/start', data);
-const endShift = (data) => api.post('/work-shifts/end', data);
-const getCurrentShift = () => api.get('/work-shifts/current');
+// --- CA THU NGÂN ---
+const startShift = (data) => api.post('/work-shifts/cashier/start', data);
+const endShift = (data) => api.post('/work-shifts/cashier/end', data);
+const getCurrentShift = () => api.get('/work-shifts/cashier/current');
+const getShiftHistory = () => api.get('/work-shifts/cashier/history');
 
 // --- TIẾP ĐÓN ---
 // Tạo user + patient + appointment + payment(pending) trong 1 lệnh
@@ -24,6 +25,7 @@ const receptionService = {
   startShift,
   endShift,
   getCurrentShift,
+  getShiftHistory,
   registerWalkIn,
   getTodayAppointments,
   getPendingPayments,

@@ -1,234 +1,1102 @@
+/* ===================================================
+   ConsultationBookingPage.css
+   Naming convention: consultation-booking-[element]
+   Theme: Medical / Healthcare — Mint & White Pastel
+   =================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+
 :root {
-  --cbp-primary: #a0d9b5; /* Màu xanh pastel giống ảnh */
-  --cbp-primary-dark: #81b997;
-  --cbp-bg: #f3f9f6; 
-  --cbp-white: #ffffff;
-  --cbp-text: #333333;
-  --cbp-text-light: #666666;
-  --cbp-border: #e0e0e0;
-  --cbp-danger: #ef4444;
-  --cbp-radius: 8px;
-  --cbp-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  /* Brand Colors */
+  --consultation-booking-primary:        #3aaa6f;
+  --consultation-booking-primary-light:  #e8f7ef;
+  --consultation-booking-primary-mid:    #c2ecd4;
+  --consultation-booking-primary-hover:  #2d9460;
+  --consultation-booking-accent:         #1d7a52;
+
+  /* Surface & Background */
+  --consultation-booking-bg:             #f0faf5;
+  --consultation-booking-surface:        #ffffff;
+  --consultation-booking-surface-alt:    #f7fcf9;
+
+  /* Text */
+  --consultation-booking-text-dark:      #1a2e25;
+  --consultation-booking-text-body:      #3d5247;
+  --consultation-booking-text-muted:     #7a9b8a;
+
+  /* Border */
+  --consultation-booking-border:         #d4ead9;
+  --consultation-booking-border-focus:   #3aaa6f;
+
+  /* Feedback */
+  --consultation-booking-danger:         #e53e3e;
+  --consultation-booking-danger-light:   #fff5f5;
+  --consultation-booking-warning:        #d97706;
+  --consultation-booking-warning-light:  #fffbeb;
+  --consultation-booking-success:        #2d9460;
+  --consultation-booking-success-light:  #ecfdf5;
+
+  /* UI */
+  --consultation-booking-radius-sm:      6px;
+  --consultation-booking-radius-md:      10px;
+  --consultation-booking-radius-lg:      16px;
+  --consultation-booking-shadow-sm:      0 1px 4px rgba(58,170,111,0.08);
+  --consultation-booking-shadow-md:      0 4px 16px rgba(58,170,111,0.12);
+  --consultation-booking-shadow-lg:      0 8px 32px rgba(0,0,0,0.12);
+  --consultation-booking-transition:     all 0.2s ease;
 }
 
-.cbp-page {
-  padding: 30px 20px;
-  background: var(--cbp-bg);
+.consultation-booking-page {
+  padding: 16px;
+  background: var(--consultation-booking-bg);
   min-height: 100vh;
-  font-family: -apple-system, system-ui, sans-serif;
-  color: var(--cbp-text);
-  font-size: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden; /* Ngăn chặn tuyệt đối việc tràn ngang */
 }
 
-.cbp-container { max-width: 1200px; margin: 0 auto; }
+@media (max-width: 600px) {
+  .consultation-booking-page {
+    padding: 10px 8px; /* Giảm lề trên điện thoại */
+  }
+}
 
-/* Header */
-.cbp-header { text-align: center; margin-bottom: 30px; }
-.cbp-header h1 { font-size: 24px; color: #2c3e50; margin: 0 0 5px; font-weight: 700; }
-.cbp-header p { color: var(--cbp-text-light); margin: 0; font-size: 14px; }
+.consultation-booking-container {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 10px; /* Thêm padding để không bị dính sát mép màn hình điện thoại */
+  box-sizing: border-box;
+}
 
-/* Layout 2 Cols */
-.cbp-main-content {
-  display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px;
+/* ===== TOP NAV ===== */
+.consultation-booking-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.consultation-booking-back-btn,
+.consultation-booking-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: var(--consultation-booking-transition);
+  text-decoration: none;
+}
+
+.consultation-booking-back-btn {
+  background: var(--consultation-booking-surface);
+  border: 1.5px solid var(--consultation-booking-border);
+  color: var(--consultation-booking-text-body);
+}
+
+.consultation-booking-back-btn:hover {
+  border-color: var(--consultation-booking-primary);
+  color: var(--consultation-booking-primary);
+  background: var(--consultation-booking-primary-light);
+}
+
+.consultation-booking-switch-btn {
+  background: var(--consultation-booking-primary-light);
+  border: 1.5px solid var(--consultation-booking-primary-mid);
+  color: var(--consultation-booking-primary);
+}
+
+.consultation-booking-switch-btn:hover {
+  background: var(--consultation-booking-primary);
+  color: #fff;
+  border-color: var(--consultation-booking-primary);
+}
+
+/* ===== UNIFIED CARD ===== */
+.consultation-booking-card {
+  background: var(--consultation-booking-surface);
+  border-radius: var(--consultation-booking-radius-lg);
+  box-shadow: var(--consultation-booking-shadow-md);
+  border: 1px solid var(--consultation-booking-border);
+  overflow: hidden;
+}
+
+/* Gradient header strip inside card */
+.consultation-booking-card-header {
+  background: linear-gradient(135deg, #1a6e47 0%, #3aaa6f 100%);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.consultation-booking-card-header-icon {
+  width: 40px;
+  height: 40px;
+  background: rgba(255,255,255,0.18);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.consultation-booking-card-header-text h1 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+  margin: 0 0 2px;
+  letter-spacing: -0.2px;
+}
+
+.consultation-booking-card-header-text p {
+  color: rgba(255,255,255,0.78);
+  margin: 0;
+  font-size: 12.5px;
+}
+
+/* 2-col grid body */
+.consultation-booking-card-body {
+  display: grid;
+  grid-template-columns: 1fr; /* Mặc định là 1 cột cho di động */
   align-items: start;
 }
 
-.cbp-left-col, .cbp-right-col {
-  background: var(--cbp-white); border-radius: var(--cbp-radius);
-  padding: 30px; box-shadow: var(--cbp-shadow);
+/* Chỉ chia 2 cột khi màn hình lớn hơn 900px */
+@media (min-width: 901px) {
+  .consultation-booking-card-body {
+    grid-template-columns: 1.35fr 1fr;
+  }
 }
 
-h2 {
-  font-size: 18px; font-weight: 700; color: #2c3e50;
-  border-bottom: 2px solid var(--cbp-primary); padding-bottom: 12px; margin-bottom: 25px;
-  margin-top: 0;
+.consultation-booking-left-col {
+  padding: 20px 22px 26px;
+  border-right: 1px solid var(--consultation-booking-border);
 }
 
-/* Form Groups */
-.cbp-form-group { margin-bottom: 20px; }
-.cbp-form-group label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 14px; color: #444; }
-.req { color: var(--cbp-danger); margin-left: 3px; }
-
-.cbp-input, .cbp-select, .cbp-textarea {
-  width: 100%; padding: 12px 15px; border: 1px solid var(--cbp-border);
-  border-radius: 6px; font-size: 14px; outline: none; transition: 0.2s;
-  background: #fff; box-sizing: border-box;
+.consultation-booking-right-col {
+  padding: 20px 22px 26px;
+  background: var(--consultation-booking-surface-alt);
 }
-.cbp-input:focus, .cbp-select:focus, .cbp-textarea:focus {
-  border-color: var(--cbp-primary-dark); box-shadow: 0 0 0 3px rgba(160, 217, 181, 0.3);
-}
-.cbp-err { color: var(--cbp-danger); font-size: 12px; margin-top: 5px; display: block; }
 
-/* Type Tabs & Packages */
-.cbp-type-tabs { display: flex; gap: 10px; margin-bottom: 15px; }
-.cbp-type-btn {
-  flex: 1; padding: 10px; border: 1px solid var(--cbp-border); background: #f9f9f9;
-  border-radius: 6px; cursor: pointer; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;
-  transition: 0.2s;
-}
-.cbp-type-btn.active { background: var(--cbp-primary); color: white; border-color: var(--cbp-primary); }
+/* Legacy header — hide it */
+.consultation-booking-header { display: none; }
+.consultation-booking-main-content { display: contents; }
 
-.cbp-pkg-list { display: flex; flex-direction: column; gap: 10px; }
-.cbp-pkg-item {
-  display: flex; align-items: center; padding: 12px 15px; border: 1px solid var(--cbp-border);
-  border-radius: 6px; cursor: pointer; transition: 0.2s;
-}
-.cbp-pkg-item:hover { border-color: var(--cbp-primary); background: #fdfdfd; }
-.cbp-pkg-item.selected { border-color: var(--cbp-primary); background: #f0faf5; }
-.cbp-pkg-item input { margin-right: 12px; accent-color: var(--cbp-primary-dark); }
-.cbp-pkg-info { flex: 1; display: flex; flex-direction: column; }
-.cbp-pkg-info strong { font-size: 14px; }
-.cbp-pkg-info span { font-size: 12px; color: #777; }
-.cbp-pkg-price { font-weight: 700; color: #2c3e50; }
-
-/* Date & Time */
-.cbp-date-tabs { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 20px; padding-bottom: 5px; }
-.cbp-date-btn {
-  min-width: 90px; padding: 10px; border: 1px solid var(--cbp-border); background: white;
-  border-radius: 6px; cursor: pointer; text-align: center; transition: 0.2s;
-}
-.cbp-date-btn.active { border-color: var(--cbp-primary); background: #f0faf5; color: var(--cbp-primary-dark); font-weight: bold; }
-.cbp-date-btn span { display: block; font-size: 11px; text-transform: uppercase; color: #888; margin-bottom: 2px; }
-.cbp-date-btn strong { font-size: 16px; }
-.cbp-date-picker { width: auto; margin-left: auto; padding: 8px; border: 1px solid var(--cbp-border); border-radius: 6px; }
-
-.cbp-slot-row { margin-bottom: 15px; }
-.cbp-slot-label { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 8px; color: #555; font-size: 13px; }
-.cbp-slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px; }
-.cbp-slot {
-  padding: 8px; border: 1px solid var(--cbp-border); background: white; border-radius: 4px; cursor: pointer; font-size: 13px; transition: 0.2s;
-}
-.cbp-slot:hover:not(.disabled) { border-color: var(--cbp-primary); color: var(--cbp-primary-dark); }
-.cbp-slot.active { background: var(--cbp-primary); color: white; border-color: var(--cbp-primary); }
-.cbp-slot.disabled { background: #eee; color: #bbb; cursor: not-allowed; text-decoration: line-through; border-color: #eee; }
-
-/* Right Col Elements */
-.cbp-radio-group { display: flex; gap: 30px; }
-.cbp-radio-group label { display: flex; align-items: center; gap: 8px; font-weight: normal; cursor: pointer; margin: 0; }
-.cbp-radio-group input { accent-color: var(--cbp-primary-dark); width: 16px; height: 16px; }
-
-.cbp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-
-.cbp-policy { font-size: 13px; display: flex; align-items: center; gap: 8px; margin: 25px 0; color: #555; }
-.cbp-check-icon { color: var(--cbp-primary-dark); font-size: 16px; }
-.cbp-policy a { color: var(--cbp-primary-dark); text-decoration: none; font-weight: 600; }
-
-.cbp-submit-btn {
-  width: 100%; padding: 14px; background: #8bc34a; /* Green button like image */
-  color: white; font-weight: 700; font-size: 15px;
-  border: none; border-radius: 6px; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  transition: 0.2s; text-transform: uppercase;
-}
-.cbp-submit-btn:hover { background: #7cb342; box-shadow: 0 4px 10px rgba(124, 179, 66, 0.3); }
-.cbp-submit-btn:disabled { background: #ccc; cursor: not-allowed; box-shadow: none; }
-
-/* Doctor Preview */
-.cbp-doc-preview {
-  display: flex; gap: 12px; background: #f7fbf8; padding: 10px;
-  border-radius: 6px; margin-top: 8px; border: 1px solid var(--cbp-border);
+/* ===== SECTION HEADINGS ===== */
+.consultation-booking-section-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--consultation-booking-text-dark);
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--consultation-booking-primary-mid);
+  display: flex;
   align-items: center;
-}
-.cbp-doc-preview img { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-.cbp-doc-preview div { display: flex; flex-direction: column; }
-.cbp-doc-preview strong { font-size: 14px; color: #333; }
-.cbp-doc-preview span { font-size: 12px; color: #777; }
-
-/* ========== MODAL STYLES (ADDED) ========== */
-.cbp-modal-overlay {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0, 0, 0, 0.6); z-index: 9999;
-  display: flex; align-items: center; justify-content: center;
-  backdrop-filter: blur(2px);
-  animation: fadeIn 0.2s ease-out;
+  gap: 10px;
 }
 
-.cbp-modal {
-  background: white; width: 450px; border-radius: 12px; overflow: hidden;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-  animation: slideUp 0.3s ease-out;
+.consultation-booking-section-title svg {
+  color: var(--consultation-booking-primary);
+  font-size: 15px;
 }
 
-.cbp-modal-header {
-  padding: 15px 20px; background: #f5f5f5; border-bottom: 1px solid #eee;
-  display: flex; justify-content: space-between; align-items: center;
-}
-.cbp-modal-header h3 { margin: 0; font-size: 16px; font-weight: 700; color: #333; }
-.cbp-close-btn { background: none; border: none; font-size: 18px; color: #999; cursor: pointer; }
-
-.cbp-modal-body { padding: 25px 20px; }
-
-.cbp-info-row {
-  display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 14px; color: #555;
-}
-.cbp-info-row.total {
-  border-top: 1px dashed #ccc; padding-top: 15px; margin-top: 15px;
-  font-size: 16px; color: var(--cbp-primary-dark); font-weight: bold;
+/* ===== STEP DIVIDER ===== */
+.consultation-booking-step-divider {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--consultation-booking-text-muted);
+  margin: 24px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.cbp-pay-item {
-  width: 100%; padding: 15px; margin-bottom: 12px;
-  border: 1px solid #eee; border-radius: 8px; background: white;
-  cursor: pointer; display: flex; align-items: center; gap: 15px;
-  font-weight: 600; font-size: 15px; color: #444; transition: 0.2s;
-}
-.cbp-pay-item:hover { border-color: var(--cbp-primary); background: #f9fdfb; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-.cbp-pay-item svg { font-size: 20px; color: var(--cbp-primary-dark); }
-
-.cbp-modal-footer {
-  padding: 15px 20px; border-top: 1px solid #eee; background: #fafafa;
-  display: flex; justify-content: flex-end; gap: 10px;
+.consultation-booking-step-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--consultation-booking-border);
 }
 
-.cbp-btn-sec { padding: 10px 20px; border: 1px solid #ccc; background: white; border-radius: 6px; cursor: pointer; font-weight: 600; color: #666; }
-.cbp-btn-pri { padding: 10px 20px; border: none; background: var(--cbp-primary-dark); border-radius: 6px; cursor: pointer; font-weight: 600; color: white; }
-.cbp-btn-danger { padding: 10px 20px; border: none; background: #e74c3c; border-radius: 6px; cursor: pointer; font-weight: 600; color: white; }
-.cbp-btn-pri.full, .cbp-btn-sec.full { width: 100%; }
-
-/* Warning Modal Types */
-.cbp-modal.warning .cbp-modal-header.warning { 
-  background: #fff3cd; 
-  color: #856404; 
-  border-bottom: 2px solid #ffc107;
-}
-.cbp-modal.danger .cbp-modal-header.danger { 
-  background: #f8d7da; 
-  color: #721c24; 
-  border-bottom: 2px solid #dc3545;
-}
-.cbp-modal.success .cbp-modal-header.success { 
-  background: #d4edda; 
-  color: #155724; 
-  border-bottom: 2px solid #28a745;
+/* ===== FORM GROUPS ===== */
+.consultation-booking-form-group {
+  margin-bottom: 14px;
 }
 
-.cbp-modal-body p { 
-  font-size: 15px; 
-  font-weight: 600; 
-  margin: 0 0 10px 0; 
-  color: #333;
+.consultation-booking-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--consultation-booking-text-dark);
 }
-.cbp-modal-body small { 
-  font-size: 13px; 
-  color: #666; 
-  line-height: 1.5; 
+
+.consultation-booking-required {
+  color: var(--consultation-booking-danger);
+  margin-left: 3px;
+}
+
+.consultation-booking-input,
+.consultation-booking-select,
+.consultation-booking-textarea {
+  width: 100%;
+  max-width: 100%; /* Đảm bảo không bao giờ vượt quá chiều rộng cha */
+  padding: 11px 14px;
+  box-sizing: border-box; /* Quan trọng để padding không làm tăng chiều rộng */
+  border: 1.5px solid var(--consultation-booking-border);
+  border-radius: var(--consultation-booking-radius-sm);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: var(--consultation-booking-transition);
+  background: var(--consultation-booking-surface);
+  color: var(--consultation-booking-text-dark);
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+}
+@media (max-width: 600px) {
+  .consultation-booking-input,
+  .consultation-booking-select {
+    padding: 8px 10px; /* Thu nhỏ padding trên di động */
+    font-size: 14px;
+  }
+}
+
+.consultation-booking-input:focus,
+.consultation-booking-select:focus,
+.consultation-booking-textarea:focus {
+  border-color: var(--consultation-booking-border-focus);
+  box-shadow: 0 0 0 3px rgba(58,170,111,0.15);
+  background: #fff;
+}
+
+.consultation-booking-input.error,
+.consultation-booking-select.error {
+  border-color: var(--consultation-booking-danger);
+  background: var(--consultation-booking-danger-light);
+}
+
+.consultation-booking-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%233aaa6f' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 38px;
+  cursor: pointer;
+}
+
+.consultation-booking-textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.consultation-booking-error-msg {
+  color: var(--consultation-booking-danger);
+  font-size: 12px;
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ===== CONSULTATION TYPE TABS ===== */
+.consultation-booking-type-tabs {
+  display: flex;
+  flex-wrap: wrap; /* Cho phép rớt dòng trên màn hình nhỏ */
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+@media (max-width: 480px) {
+  .consultation-booking-type-btn {
+    flex: 1 1 100%; /* Ép mỗi nút chiếm trọn 1 hàng trên điện thoại nhỏ */
+  }
+}
+
+.consultation-booking-type-btn {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1.5px solid var(--consultation-booking-border);
+  background: var(--consultation-booking-surface-alt);
+  border-radius: var(--consultation-booking-radius-md);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: var(--consultation-booking-transition);
+  color: var(--consultation-booking-text-muted);
+  font-family: inherit;
+}
+
+.consultation-booking-type-btn svg {
+  font-size: 15px;
+}
+
+.consultation-booking-type-btn:hover {
+  border-color: var(--consultation-booking-primary);
+  background: var(--consultation-booking-primary-light);
+  color: var(--consultation-booking-primary);
+}
+
+.consultation-booking-type-btn.active {
+  background: var(--consultation-booking-primary);
+  color: #fff;
+  border-color: var(--consultation-booking-primary);
+  box-shadow: 0 3px 10px rgba(58,170,111,0.3);
+}
+
+/* ===== PACKAGE LIST ===== */
+.consultation-booking-pkg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.consultation-booking-pkg-item {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1.5px solid var(--consultation-booking-border);
+  border-radius: var(--consultation-booking-radius-md);
+  cursor: pointer;
+  transition: var(--consultation-booking-transition);
+  background: var(--consultation-booking-surface-alt);
+  gap: 12px;
+}
+
+.consultation-booking-pkg-item:hover {
+  border-color: var(--consultation-booking-primary);
+  background: var(--consultation-booking-primary-light);
+}
+
+.consultation-booking-pkg-item.selected {
+  border-color: var(--consultation-booking-primary);
+  background: var(--consultation-booking-primary-light);
+  box-shadow: 0 0 0 3px rgba(58,170,111,0.12);
+}
+
+.consultation-booking-pkg-radio {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--consultation-booking-primary);
+  flex-shrink: 0;
+}
+
+.consultation-booking-pkg-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.consultation-booking-pkg-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--consultation-booking-text-dark);
+}
+
+.consultation-booking-pkg-duration {
+  font-size: 12px;
+  color: var(--consultation-booking-text-muted);
+}
+
+.consultation-booking-pkg-price {
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--consultation-booking-primary);
+  white-space: nowrap;
+}
+
+.consultation-booking-pkg-empty {
+  text-align: center;
+  padding: 20px;
+  color: var(--consultation-booking-text-muted);
+  font-size: 13px;
+  background: var(--consultation-booking-surface-alt);
+  border-radius: var(--consultation-booking-radius-md);
+  border: 1px dashed var(--consultation-booking-border);
+}
+
+/* ===== DATE PICKER ROW ===== */
+.consultation-booking-date-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch; /* Giúp vuốt mượt trên iPhone */
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+  max-width: 100%; /* Giới hạn trong màn hình */
+}
+
+.consultation-booking-date-tabs::-webkit-scrollbar { display: none; }
+
+.consultation-booking-date-btn {
+  min-width: 80px;
+  padding: 10px 8px;
+  border: 1.5px solid var(--consultation-booking-border);
+  background: var(--consultation-booking-surface);
+  border-radius: var(--consultation-booking-radius-md);
+  cursor: pointer;
+  text-align: center;
+  transition: var(--consultation-booking-transition);
+  font-family: inherit;
+}
+
+.consultation-booking-date-btn:hover {
+  border-color: var(--consultation-booking-primary);
+  background: var(--consultation-booking-primary-light);
+}
+
+.consultation-booking-date-btn.active {
+  border-color: var(--consultation-booking-primary);
+  background: var(--consultation-booking-primary);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(58,170,111,0.25);
+}
+
+.consultation-booking-date-btn-day {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  opacity: 0.75;
+  margin-bottom: 3px;
+}
+
+.consultation-booking-date-btn-num {
+  font-size: 18px;
+  font-weight: 800;
   display: block;
 }
 
-/* Legacy classes for compatibility */
-.cbp-warn-msg { font-size: 15px; font-weight: 600; margin-bottom: 5px; }
-.cbp-warn-detail { font-size: 13px; color: #666; line-height: 1.5; }
+.consultation-booking-date-picker-input {
+  padding: 10px 12px;
+  border: 1.5px solid var(--consultation-booking-border);
+  border-radius: var(--consultation-booking-radius-md);
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--consultation-booking-text-body);
+  background: var(--consultation-booking-surface);
+  cursor: pointer;
+  outline: none;
+}
 
-/* Animations */
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-.spin { animation: spin 1s linear infinite; }
-@keyframes spin { 100% { transform: rotate(360deg); } }
+.consultation-booking-date-picker-input:focus {
+  border-color: var(--consultation-booking-primary);
+}
 
-/* Responsive */
+/* ===== TIME SLOTS ===== */
+.consultation-booking-slots-area {
+  background: var(--consultation-booking-surface-alt);
+  border: 1px solid var(--consultation-booking-border);
+  border-radius: var(--consultation-booking-radius-md);
+  padding: 14px;
+  margin-top: 4px;
+}
+
+.consultation-booking-slot-section {
+  margin-bottom: 14px;
+}
+
+.consultation-booking-slot-section:last-child { margin-bottom: 0; }
+
+.consultation-booking-slot-section-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--consultation-booking-text-muted);
+  margin-bottom: 8px;
+}
+
+.consultation-booking-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 8px;
+}
+
+.consultation-booking-slot-btn {
+  padding: 8px 4px;
+  border: 1.5px solid var(--consultation-booking-border);
+  background: var(--consultation-booking-surface);
+  border-radius: var(--consultation-booking-radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  transition: var(--consultation-booking-transition);
+  color: var(--consultation-booking-text-body);
+  text-align: center;
+}
+
+.consultation-booking-slot-btn:hover:not(.disabled) {
+  border-color: var(--consultation-booking-primary);
+  color: var(--consultation-booking-primary);
+  background: var(--consultation-booking-primary-light);
+}
+
+.consultation-booking-slot-btn.active {
+  background: var(--consultation-booking-primary);
+  color: #fff;
+  border-color: var(--consultation-booking-primary);
+  box-shadow: 0 2px 8px rgba(58,170,111,0.3);
+}
+
+.consultation-booking-slot-btn.disabled {
+  background: #f0f0f0;
+  color: #c0c0c0;
+  cursor: not-allowed;
+  text-decoration: line-through;
+  border-color: #e8e8e8;
+}
+
+.consultation-booking-loading-slots {
+  text-align: center;
+  padding: 20px;
+  color: var(--consultation-booking-text-muted);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.consultation-booking-no-slots {
+  text-align: center;
+  padding: 16px;
+  color: var(--consultation-booking-warning);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* ===== DOCTOR PREVIEW CARD ===== */
+.consultation-booking-doctor-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(135deg, var(--consultation-booking-primary-light), #f0fdf9);
+  border: 1.5px solid var(--consultation-booking-primary-mid);
+  padding: 14px 16px;
+  border-radius: var(--consultation-booking-radius-md);
+  margin-bottom: 20px;
+}
+
+.consultation-booking-doctor-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2.5px solid var(--consultation-booking-primary);
+  box-shadow: 0 2px 8px rgba(58,170,111,0.2);
+  flex-shrink: 0;
+}
+
+.consultation-booking-doctor-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.consultation-booking-doctor-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--consultation-booking-text-dark);
+}
+
+.consultation-booking-doctor-specialty {
+  font-size: 12px;
+  color: var(--consultation-booking-primary);
+  font-weight: 500;
+}
+
+/* ===== RIGHT COLUMN ===== */
+.consultation-booking-for-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.consultation-booking-for-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border: 1.5px solid var(--consultation-booking-border);
+  border-radius: var(--consultation-booking-radius-md);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--consultation-booking-text-muted);
+  transition: var(--consultation-booking-transition);
+  background: var(--consultation-booking-surface-alt);
+  user-select: none;
+}
+
+.consultation-booking-for-option input {
+  accent-color: var(--consultation-booking-primary);
+  width: 15px;
+  height: 15px;
+}
+
+.consultation-booking-for-option.active {
+  border-color: var(--consultation-booking-primary);
+  background: var(--consultation-booking-primary-light);
+  color: var(--consultation-booking-primary);
+}
+
+.consultation-booking-row-2col {
+  display: grid;
+  grid-template-columns: 1fr; /* Chồng lên nhau trên di động */
+  gap: 0;
+}
+
+@media (min-width: 600px) {
+  .consultation-booking-row-2col {
+    grid-template-columns: 1fr 1fr; /* Chia đôi khi màn hình rộng hơn 600px */
+    gap: 16px;
+  }
+}
+
+/* ===== FILE UPLOAD ===== */
+.consultation-booking-file-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1.5px dashed var(--consultation-booking-border);
+  border-radius: var(--consultation-booking-radius-md);
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--consultation-booking-text-muted);
+  background: var(--consultation-booking-surface-alt);
+  transition: var(--consultation-booking-transition);
+  font-family: inherit;
+}
+
+.consultation-booking-file-btn:hover {
+  border-color: var(--consultation-booking-primary);
+  color: var(--consultation-booking-primary);
+  background: var(--consultation-booking-primary-light);
+}
+
+/* ===== POLICY CHECKBOX ===== */
+.consultation-booking-policy-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  background: var(--consultation-booking-primary-light);
+  border-radius: var(--consultation-booking-radius-md);
+  margin: 22px 0 20px;
+  border: 1px solid var(--consultation-booking-primary-mid);
+}
+
+.consultation-booking-policy-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--consultation-booking-primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+  cursor: pointer;
+}
+
+.consultation-booking-policy-text {
+  font-size: 13px;
+  color: var(--consultation-booking-text-body);
+  line-height: 1.5;
+}
+
+.consultation-booking-policy-link {
+  color: var(--consultation-booking-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.consultation-booking-policy-link:hover { text-decoration: underline; }
+
+/* ===== SUBMIT BUTTON ===== */
+.consultation-booking-submit-btn {
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(135deg, var(--consultation-booking-primary), var(--consultation-booking-primary-hover));
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+  border: none;
+  border-radius: var(--consultation-booking-radius-md);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: var(--consultation-booking-transition);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-family: inherit;
+  box-shadow: 0 4px 14px rgba(58,170,111,0.4);
+}
+
+.consultation-booking-submit-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--consultation-booking-primary-hover), var(--consultation-booking-accent));
+  box-shadow: 0 6px 20px rgba(58,170,111,0.45);
+  transform: translateY(-1px);
+}
+
+.consultation-booking-submit-btn:disabled {
+  background: #c5d9cc;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* ===== MODALS ===== */
+.consultation-booking-modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(10, 30, 18, 0.55);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(3px);
+  animation: cbpFadeIn 0.2s ease-out;
+}
+
+.consultation-booking-modal {
+  background: var(--consultation-booking-surface);
+  width: 95%; /* Chiếm 95% chiều rộng màn hình di động */
+  max-width: 460px; /* Nhưng không vượt quá 460px trên máy tính */
+  border-radius: var(--consultation-booking-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--consultation-booking-shadow-lg);
+  animation: cbpSlideUp 0.28s ease-out;
+}
+
+.consultation-booking-modal-header {
+  padding: 16px 22px;
+  background: var(--consultation-booking-surface-alt);
+  border-bottom: 1px solid var(--consultation-booking-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.consultation-booking-modal-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--consultation-booking-text-dark);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.consultation-booking-modal-close-btn {
+  background: none;
+  border: none;
+  font-size: 18px;
+  color: var(--consultation-booking-text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: var(--consultation-booking-transition);
+}
+
+.consultation-booking-modal-close-btn:hover {
+  background: var(--consultation-booking-border);
+  color: var(--consultation-booking-text-dark);
+}
+
+.consultation-booking-modal-body {
+  padding: 24px 22px;
+}
+
+.consultation-booking-confirm-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--consultation-booking-border);
+  font-size: 14px;
+}
+
+.consultation-booking-confirm-row:last-child { border-bottom: none; }
+
+.consultation-booking-confirm-row span { color: var(--consultation-booking-text-muted); }
+
+.consultation-booking-confirm-row strong {
+  color: var(--consultation-booking-text-dark);
+  font-weight: 700;
+}
+
+.consultation-booking-confirm-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--consultation-booking-primary-light);
+  border-radius: var(--consultation-booking-radius-md);
+  margin-top: 14px;
+  border: 1px solid var(--consultation-booking-primary-mid);
+}
+
+.consultation-booking-confirm-total span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--consultation-booking-text-muted);
+}
+
+.consultation-booking-confirm-total strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--consultation-booking-primary);
+}
+
+.consultation-booking-modal-footer {
+  padding: 14px 22px;
+  border-top: 1px solid var(--consultation-booking-border);
+  background: var(--consultation-booking-surface-alt);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Payment items */
+.consultation-booking-payment-item {
+  width: 100%;
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 1.5px solid var(--consultation-booking-border);
+  border-radius: var(--consultation-booking-radius-md);
+  background: var(--consultation-booking-surface);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--consultation-booking-text-dark);
+  transition: var(--consultation-booking-transition);
+  font-family: inherit;
+}
+
+.consultation-booking-payment-item:hover {
+  border-color: var(--consultation-booking-primary);
+  background: var(--consultation-booking-primary-light);
+  box-shadow: 0 2px 8px rgba(58,170,111,0.15);
+  transform: translateY(-1px);
+}
+
+.consultation-booking-payment-item svg {
+  font-size: 22px;
+  color: var(--consultation-booking-primary);
+}
+
+/* Modal Buttons */
+.consultation-booking-btn-secondary {
+  padding: 10px 22px;
+  border: 1.5px solid var(--consultation-booking-border);
+  background: var(--consultation-booking-surface);
+  border-radius: var(--consultation-booking-radius-sm);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--consultation-booking-text-body);
+  font-family: inherit;
+  transition: var(--consultation-booking-transition);
+}
+
+.consultation-booking-btn-secondary:hover {
+  border-color: var(--consultation-booking-text-muted);
+  background: var(--consultation-booking-surface-alt);
+}
+
+.consultation-booking-btn-primary {
+  padding: 10px 22px;
+  border: none;
+  background: var(--consultation-booking-primary);
+  border-radius: var(--consultation-booking-radius-sm);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+  font-family: inherit;
+  transition: var(--consultation-booking-transition);
+}
+
+.consultation-booking-btn-primary:hover {
+  background: var(--consultation-booking-primary-hover);
+}
+
+.consultation-booking-btn-danger {
+  padding: 10px 22px;
+  border: none;
+  background: var(--consultation-booking-danger);
+  border-radius: var(--consultation-booking-radius-sm);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+  font-family: inherit;
+  transition: var(--consultation-booking-transition);
+}
+
+.consultation-booking-btn-primary.full,
+.consultation-booking-btn-secondary.full {
+  width: 100%;
+}
+
+/* ===== WARNING MODALS ===== */
+.consultation-booking-modal.warning .consultation-booking-modal-header {
+  background: var(--consultation-booking-warning-light);
+  border-bottom: 2px solid #fbbf24;
+}
+
+.consultation-booking-modal.warning .consultation-booking-modal-header h3 {
+  color: #92400e;
+}
+
+.consultation-booking-modal.danger .consultation-booking-modal-header {
+  background: var(--consultation-booking-danger-light);
+  border-bottom: 2px solid #fc8181;
+}
+
+.consultation-booking-modal.danger .consultation-booking-modal-header h3 {
+  color: #742a2a;
+}
+
+.consultation-booking-modal.success .consultation-booking-modal-header {
+  background: var(--consultation-booking-success-light);
+  border-bottom: 2px solid #6ee7b7;
+}
+
+.consultation-booking-modal.success .consultation-booking-modal-header h3 {
+  color: var(--consultation-booking-accent);
+}
+
+.consultation-booking-modal-message {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  color: var(--consultation-booking-text-dark);
+}
+
+.consultation-booking-modal-details {
+  font-size: 13px;
+  color: var(--consultation-booking-text-muted);
+  line-height: 1.6;
+  display: block;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes cbpFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes cbpSlideUp {
+  from { transform: translateY(24px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+.consultation-booking-spin {
+  animation: cbpSpin 1s linear infinite;
+}
+
+@keyframes cbpSpin {
+  100% { transform: rotate(360deg); }
+}
+
+/* ===== RESPONSIVE ===== */
+/* HỖ TRỢ THU PHÓNG TỰ ĐỘNG TOÀN DIỆN */
 @media (max-width: 900px) {
-  .cbp-main-content { grid-template-columns: 1fr; }
-  .cbp-page { padding: 15px 10px; }
-  .cbp-row { grid-template-columns: 1fr; gap: 0; }
-  .cbp-modal { width: 95%; }
+  .consultation-booking-card-body {
+    grid-template-columns: 1fr !important; /* Ép về 1 cột duy nhất */
+    display: flex;
+    flex-direction: column;
+  }
+
+  .consultation-booking-left-col {
+    border-right: none !important;
+    border-bottom: 1px solid var(--consultation-booking-border);
+    width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  .consultation-booking-right-col {
+    width: 100% !important;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 480px) {
+  .consultation-booking-page {
+    padding: 8px !important; /* Giảm lề ngoài tối đa */
+  }
+
+  /* Thu nhỏ Header Card */
+  .consultation-booking-card-header {
+    padding: 12px !important;
+    gap: 10px;
+  }
+
+  .consultation-booking-card-header-icon {
+    width: 32px; height: 32px;
+    font-size: 14px;
+  }
+
+  /* Sửa lỗi tràn nút Chat/Video */
+  .consultation-booking-type-tabs {
+    flex-direction: column; /* Xếp chồng nút lên nhau */
+    gap: 8px;
+  }
+
+  .consultation-booking-type-btn {
+    width: 100% !important;
+    font-size: 13px !important;
+  }
+
+  /* Sửa lỗi tràn thanh chọn ngày */
+  .consultation-booking-date-tabs {
+    display: flex;
+    overflow-x: auto; /* Cho phép vuốt ngang */
+    padding-bottom: 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .consultation-booking-date-btn {
+    min-width: 70px !important; /* Thu nhỏ các ô ngày */
+    padding: 8px 4px !important;
+  }
+
+  /* Ép các ô nhập liệu không được vượt quá màn hình */
+  .consultation-booking-input, 
+  .consultation-booking-select,
+  .consultation-booking-textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    font-size: 14px !important; /* Cỡ chữ chuẩn mobile */
+  }
 }

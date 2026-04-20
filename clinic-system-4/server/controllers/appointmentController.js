@@ -1543,7 +1543,7 @@ exports.getStaffManagedAppointments = async (req, res) => {
     }
     
     const appointments = await models.Appointment.findAll({
-      where: { doctor_id: doctor.id }, // Lọc theo doctor.id
+      where: whereCondition,
       include: [
         { 
           model: models.Patient, 
@@ -1584,6 +1584,98 @@ exports.getStaffManagedAppointments = async (req, res) => {
     
   } catch (error) {
     console.error('ERROR in getStaffManagedAppointments:', error);
+    res.status(500).json({ success: false, message: 'Lỗi máy chủ' });
+  }
+};
+
+/**
+ * Staff lâm sàng: Lấy danh sách lịch hẹn theo ngày để nhập hồ sơ y tế
+ * Chỉ lấy lịch hẹn khám dịch vụ (appointment_type = 'offline')
+ * Sắp xếp theo queue_number (STT khám), rồi theo giờ hẹn
+ * @route GET /api/appointments/staff/clinical-queue
+ */
+exports.getClinicalQueue = async (req, res) => {
+  try {
+    const { date, doctor_id, status, search } = req.query;
+    const targetDate = date || new Date().toISOString().split('T')[0];
+
+    const where = {
+      appointment_date: targetDate,
+      appointment_type: 'offline' // Chỉ lịch khám dịch vụ
+    };
+
+    // Chỉ lấy các trạng thái liên quan đến luồng khám
+    const relevantStatuses = ['confirmed', 'upcoming', 'waiting_pay', 'waiting_exam', 'in_progress', 'completed'];
+    if (status && status !== 'all') {
+      where.status = status;
+    } else {
+      where.status = { [Op.in]: relevantStatuses };
+    }
+
+    if (doctor_id) where.doctor_id = parseInt(doctor_id);
+
+    const appointments = await models.Appointment.findAll({
+      where,
+      include: [
+        {
+          model: models.Patient,
+          as: 'Patient',
+          required: false,
+          include: [{
+            model: models.User,
+            attributes: ['full_name', 'email', 'phone', 'avatar'],
+            required: false
+          }]
+        },
+        {
+          model: models.Doctor,
+          as: 'Doctor',
+          include: [
+            { model: models.User, as: 'user', attributes: ['full_name'] },
+            { model: models.Specialty, as: 'specialty', attributes: ['name'] }
+          ]
+        },
+        { model: models.Service, as: 'Service', attributes: ['name', 'price'] },
+        {
+          model: models.MedicalRecord,
+          as: 'MedicalRecord',
+          attributes: ['id', 'vitals_json', 'clinical_note', 'record_stage', 'diagnosis'],
+          required: false
+        }
+      ],
+      order: [
+        // Ưu tiên hiển thị theo STT khám
+        [sequelize.literal(`CASE WHEN queue_number IS NULL THEN 1 ELSE 0 END`), 'ASC'],
+        ['queue_number', 'ASC'],
+        ['appointment_start_time', 'ASC']
+      ]
+    });
+
+    // Filter search phía server (tên bệnh nhân hoặc mã lịch hẹn)
+    let result = appointments;
+    if (search) {
+      const q = search.toLowerCase();
+      result = appointments.filter(a => {
+        const name = a.Patient?.User?.full_name || a.guest_name || '';
+        const code = a.code || '';
+        const phone = a.Patient?.User?.phone || a.guest_phone || '';
+        return (
+          name.toLowerCase().includes(q) ||
+          code.toLowerCase().includes(q) ||
+          phone.includes(q)
+        );
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: result,
+      total: result.length,
+      date: targetDate
+    });
+
+  } catch (error) {
+    console.error('ERROR in getClinicalQueue:', error);
     res.status(500).json({ success: false, message: 'Lỗi máy chủ' });
   }
 };
@@ -1944,8 +2036,9 @@ exports.updateStatus = async (req, res) => {
       });
     }
 
-    // Find appointment
-    const appointment = await models.Appointment.findByPk(id);
+    const appointment = await models.Appointment.findOne({
+      where: isNaN(id) ? { code: id } : { [Op.or]: [{ id }, { code: id }] }
+    });
     if (!appointment) {
       return res.status(404).json({
         success: false,
@@ -2160,6 +2253,75 @@ exports.checkIn = async (req, res) => {
     if (t && !t.finished) await t.rollback();
     console.error('Check-in error:', error);
     res.status(500).json({ success: false, message: 'Lỗi server khi cấp số' });
+  }
+};
+
+exports.createWalkInAppointment = async (req, res) => {
+  const t = await sequelize.transaction();
+  try {
+    const {
+      guest_name, guest_phone, guest_email, guest_dob, guest_gender,
+      service_id, doctor_id, appointment_date, appointment_start_time,
+      payment_method = 'cash', reason
+    } = req.body;
+
+    if (!guest_name || !guest_phone || !service_id || !doctor_id || !appointment_date || !appointment_start_time) {
+      await t.rollback();
+      return res.status(400).json({ success: false, message: 'Thiếu thông tin bắt buộc' });
+    }
+
+    const service = await models.Service.findByPk(service_id, { transaction: t });
+    if (!service) { await t.rollback(); return res.status(404).json({ success: false, message: 'Dịch vụ không tồn tại' }); }
+
+    const [startHour, startMin] = appointment_start_time.split(':').map(Number);
+    const endMinutes = startHour * 60 + startMin + service.duration;
+    const appointment_end_time = `${String(Math.floor(endMinutes / 60)).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}:00`;
+
+    // Cấp số thứ tự thanh toán ngay lúc tạo
+    const maxRecord = await models.Appointment.findOne({
+      where: { appointment_date, payment_queue_number: { [Op.ne]: null } },
+      order: [['payment_queue_number', 'DESC']],
+      attributes: ['payment_queue_number'],
+      transaction: t
+    });
+    const payment_queue_number = (maxRecord?.payment_queue_number || 0) + 1;
+
+    const appointment = await models.Appointment.create({
+      guest_name,
+      guest_phone,
+      guest_email: guest_email || null,
+      guest_dob: guest_dob || null,
+      guest_gender: guest_gender || null,
+      doctor_id,
+      service_id,
+      specialty_id: service.specialty_id,
+      appointment_date,
+      appointment_start_time,
+      appointment_end_time,
+      appointment_type: 'offline',
+      status: 'waiting_pay',
+      payment_status: 'unpaid',
+      payment_method,
+      payment_queue_number,
+      checked_in_at: new Date(),
+      reason: reason || null
+    }, { transaction: t });
+
+    await t.commit();
+
+    const full = await models.Appointment.findOne({
+      where: { id: appointment.id },
+      include: [
+        { model: models.Doctor, as: 'Doctor', include: [{ model: models.User, as: 'user', attributes: ['full_name'] }] },
+        { model: models.Service, as: 'Service' }
+      ]
+    });
+
+    res.status(201).json({ success: true, message: 'Tạo lịch walk-in thành công', data: full });
+  } catch (error) {
+    if (t && !t.finished) await t.rollback();
+    console.error('ERROR createWalkInAppointment:', error);
+    res.status(500).json({ success: false, message: 'Lỗi server: ' + error.message });
   }
 };
 

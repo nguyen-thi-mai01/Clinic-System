@@ -45,7 +45,8 @@ import {
   FaArchive, 
   FaExclamationCircle, 
   FaCheckCircle, 
-  FaTimesCircle 
+  FaTimesCircle,
+  FaUmbrellaBeach 
 } from 'react-icons/fa';
 import { MdOutlineErrorOutline } from "react-icons/md";
 
@@ -127,13 +128,26 @@ const ScheduleManagementPage = () => {
     const perms = user.role_info?.permissions || user.staff?.permissions || {};
     const workShiftPerm = perms.work_shift;
     if (workShiftPerm === true) return true;
-    if (Array.isArray(workShiftPerm) && workShiftPerm.includes('view_doctor_schedule')) return true;
-    if (workShiftPerm && typeof workShiftPerm === 'object' && workShiftPerm.view_doctor_schedule) return true;
+    if (Array.isArray(workShiftPerm)) return workShiftPerm.includes('view_doctors') || workShiftPerm.includes('view_doctor_schedule');
+    if (typeof workShiftPerm === 'object') return workShiftPerm.view_doctors || workShiftPerm.view_doctor_schedule;
     return false;
   }, [user]);
+
+  // --- BẮT ĐẦU THÊM MỚI: KIỂM TRA QUYỀN PHÊ DUYỆT ---
+  const canApprove = useMemo(() => {
+    if (!user) return false;
+    if (user.role === 'admin') return true;
+    const perms = user.role_info?.permissions || user.staff?.permissions || {};
+    const ws = perms.work_shift;
+    if (ws === true) return true;
+    if (Array.isArray(ws)) return ws.includes('approve_shift') || ws.includes('approve_leave') || ws.includes('approve_overtime');
+    if (typeof ws === 'object') return ws.approve_shift || ws.approve_leave || ws.approve_overtime;
+    return false;
+  }, [user]);
+  // --- KẾT THÚC THÊM MỚI ---
   
   // State cho Tìm kiếm
-  const [leaveSearch, setLeaveSearch] = useState(''); 
+  const [leaveSearch, setLeaveSearch] = useState('');
   const [flexibleSearch, setFlexibleSearch] = useState(''); 
   const [overtimeSearch, setOvertimeSearch] = useState(''); 
 
@@ -245,38 +259,58 @@ const ScheduleManagementPage = () => {
     setAllUsers(all);
   }, [doctors, staffList]); // Thêm dependencies
   
-  // Load bác sĩ khi userStaffInfo thay đổi (cho trưởng phòng hoặc staff có permission)
+  // Load bác sĩ & nhân viên vào Dropdown theo đúng phân quyền
   useEffect(() => {
-    if (user && user.role === 'staff' && (userStaffInfo?.rank === 'manager' || hasViewDoctorPerm)) {
-      const loadDoctorsForManager = async () => {
+    const loadDropdownData = async () => {
+      if (!user) return;
+      const token = localStorage.getItem('token');
+      
+      // 1. TẢI DANH SÁCH BÁC SĨ (Cho tab Lịch bác sĩ)
+      if (user.role === 'admin' || (user.role === 'staff' && userStaffInfo?.rank === 'manager')) {
+        // Admin hoặc Trưởng phòng: Thấy toàn bộ bác sĩ
         try {
-          const token = localStorage.getItem('token');
-          const response = await axios.get(
-            `${API_URL}/users/by-role?role=doctor`,
-            { headers: { Authorization: `Bearer ${token}` } }
-          );
-          if (response.data.success) {
-            const users = response.data.users || [];
-            const normalized = users.map(d => ({
-              id: d.id || d.user_id || d.User?.id,
-              full_name: d.full_name || d.User?.full_name || d.name || d.User?.fullName,
-              avatar_url: d.avatar_url || d.User?.avatar_url || d.avatar || d.User?.avatar,
-              role: 'doctor',
-              raw: d
-            }));
-            setDoctors(normalized);
+          const res = await axios.get(`${API_URL}/users/by-role?role=doctor`, { headers: { Authorization: `Bearer ${token}` } });
+          if (res.data.success) {
+            setDoctors(res.data.users.map(d => ({ ...d, id: d.id || d.user_id, full_name: d.full_name || d.User?.full_name })));
           }
-        } catch (error) {
-          console.error('Load doctors error:', error);
-        }
-      };
-      loadDoctorsForManager();
-    }
-    
-    // Load staff list dựa trên role và department
-    if (user) {
-      loadStaffList();
-    }
+        } catch (e) { console.error(e); }
+      } else if (user.role === 'staff' && hasViewDoctorPerm && userStaffInfo?.id) {
+        // Staff Lâm sàng: CHỈ thấy bác sĩ do mình được phân công quản lý
+        try {
+          const res = await axios.get(`${API_URL}/staff/${userStaffInfo.id}/doctors`, { headers: { Authorization: `Bearer ${token}` } });
+          if (res.data.success) {
+            setDoctors(res.data.data.map(d => ({
+              id: d.user?.id || d.user_id,
+              full_name: d.user?.full_name || d.full_name,
+              avatar_url: d.user?.avatar_url,
+              specialty: d.specialty
+            })));
+          }
+        } catch (e) { console.error(e); }
+      }
+
+      // 2. TẢI DANH SÁCH NHÂN VIÊN (Cho tab Lịch nhân viên)
+      if (user.role === 'admin') {
+        try {
+          const res = await axios.get(`${API_URL}/users/by-role?role=staff`, { headers: { Authorization: `Bearer ${token}` } });
+          if (res.data.success) setStaffList(res.data.users.map(u => ({ ...u, id: u.id || u.user_id })));
+        } catch (e) { console.error(e); }
+      } else if (user.role === 'staff' && userStaffInfo?.rank === 'manager') {
+        try {
+          const res = await axios.get(`${API_URL}/staff/by-department/${userStaffInfo.department}?rank=staff`, { headers: { Authorization: `Bearer ${token}` } });
+          if (res.data.success) setStaffList(res.data.data.map(s => ({ ...s, id: s.user_id, full_name: s.User?.full_name })));
+        } catch (e) { console.error(e); }
+      } else if (user.role === 'staff') {
+        // CỰC KỲ QUAN TRỌNG: Nhân viên thường tự đưa chính mình vào Dropdown để có thể chọn xem "Lịch cá nhân"
+        setStaffList([{
+          id: user.id,
+          full_name: user.full_name || user.username || 'Lịch cá nhân của tôi',
+          avatar_url: user.avatar_url
+        }]);
+      }
+    };
+
+    loadDropdownData();
   }, [user, userStaffInfo, hasViewDoctorPerm]);
   
   // Cập nhật assigned doctors khi doctors list thay đổi - không cần nữa
@@ -567,7 +601,8 @@ const ScheduleManagementPage = () => {
   
   // (MỚI) Hàm tải SỐ LƯỢNG CHỜ DUYỆT (cho badge)
   const loadAllPendingCounts = async () => {
-    if (!user || (user.role !== 'admin' && user.role !== 'staff')) {
+    // SỬA: Chặn không gọi API nếu không phải Admin/Manager hoặc không có quyền Duyệt
+    if (!user || !canApprove) {
       setPendingLeaveCount(0);
       setPendingRegCount(0);
       setPendingOvertimeCount(0);
@@ -910,10 +945,10 @@ const ScheduleManagementPage = () => {
 
 
   // Tách JSX của bộ lọc lịch ra
+  // Tách JSX của bộ lọc lịch ra
   const renderCalendarControls = (userList) => {
     const getSpecialtyId = (u) => {
       if (!u) return null;
-      // Try a few common shapes where specialty id may live
       return u?.raw?.Specialty?.id || u?.raw?.specialty?.id || u?.raw?.specialty_id || u?.raw?.roleData?.specialty?.id || u?.specialty?.id || u?.specialty_id || null;
     };
 
@@ -936,11 +971,19 @@ const ScheduleManagementPage = () => {
       </div>
     );
     
+    // --- ĐIỀU KIỆN HIỂN THỊ MỚI ---
+    // --- ĐIỀU KIỆN HIỂN THỊ MỚI ---
+    // MỞ KHÓA DROPDOWN CHO TẤT CẢ (Danh sách người bên trong đã được bảo vệ chặt chẽ ở Bước 2)
+    const canSelectUsers = true; 
+    
+    // Điều kiện vẽ Lịch: Nếu là Admin thì bắt buộc phải chọn, nếu là Staff thường thì auto xem lịch
+    const shouldShowCalendar = user.role !== 'admin' || selectedUsers.length > 0;
+
     return (
     <>
       <div className="schedule-management-page__doctor-header">
-        {/* Specialty filter (show only when we have specialties and we're on doctor tab) */}
-        {activeTab === 'doctor-schedule' && specialties.length > 0 && (
+        {/* Specialty filter */}
+        {activeTab === 'doctor-schedule' && specialties.length > 0 && canSelectUsers && (
           <div style={{ marginRight: '12px' }}>
             <select
               value={selectedSpecialty}
@@ -954,88 +997,55 @@ const ScheduleManagementPage = () => {
             </select>
           </div>
         )}
-        {/* React-Select (Giữ nguyên) */}
-        <div className="schedule-management-page__form-group" style={{ flexBasis: '400px', zIndex: 10 }}>
-          <Select
-            isMulti={user.role === 'admin'} 
-            options={userOptions}
-            value={selectedUsers}
-            onChange={handleUserChange}
-            formatOptionLabel={formatOptionLabel}
-            placeholder={`-- Chọn ${activeTab === 'doctor-schedule' ? 'bác sĩ' : 'nhân viên'} --`}
-            styles={{ control: (base) => ({ ...base, minHeight: '45px' }) }}
-            isClearable
-          />
-        </div>
         
-        {/* Nút chuyển Tuần/Tháng/Hôm nay (Giữ nguyên) */}
-        <div className="schedule-management-page__view-controls">
-          <button 
-            className="schedule-management-page__nav-button"
-            onClick={goToToday}
-          >
+        {/* React-Select - Chỉ hiển thị cho Admin hoặc Quản lý */}
+        {canSelectUsers && (
+          <div className="schedule-management-page__form-group" style={{ flexBasis: '400px', zIndex: 10 }}>
+            <Select
+              isMulti={user.role === 'admin'} 
+              options={userOptions}
+              value={selectedUsers}
+              onChange={handleUserChange}
+              formatOptionLabel={formatOptionLabel}
+              placeholder={`-- Chọn ${activeTab === 'doctor-schedule' ? 'bác sĩ' : 'nhân viên'} --`}
+              styles={{ control: (base) => ({ ...base, minHeight: '45px' }) }}
+              isClearable
+            />
+          </div>
+        )}
+        
+        {/* Nút chuyển Tuần/Tháng/Hôm nay */}
+        <div className="schedule-management-page__view-controls" style={{ marginLeft: canSelectUsers ? '0' : 'auto' }}>
+          <button className="schedule-management-page__nav-button" onClick={goToToday}>
             <FaCalendarDay /> Hôm nay
           </button>
           <div className="schedule-management-page__view-switcher">
-            <button
-              className={`schedule-management-page__switch-btn ${calendarDisplayMode === 'calendar' ? 'active' : ''}`}
-              onClick={() => setCalendarDisplayMode('calendar')}
-            > <FaCalendarAlt /> Lịch </button>
-            <button
-              className={`schedule-management-page__switch-btn ${calendarDisplayMode === 'table' ? 'active' : ''}`}
-              onClick={() => setCalendarDisplayMode('table')}
-            > <FaList /> Bảng </button>
+            <button className={`schedule-management-page__switch-btn ${calendarDisplayMode === 'calendar' ? 'active' : ''}`} onClick={() => setCalendarDisplayMode('calendar')}> <FaCalendarAlt /> Lịch </button>
+            <button className={`schedule-management-page__switch-btn ${calendarDisplayMode === 'table' ? 'active' : ''}`} onClick={() => setCalendarDisplayMode('table')}> <FaList /> Bảng </button>
           </div>
           {calendarDisplayMode === 'calendar' && (
             <div className="schedule-management-page__view-switcher">
-              <button
-                className={`schedule-management-page__switch-btn ${viewMode === 'week' ? 'active' : ''}`}
-                onClick={() => setViewMode('week')}
-              > <FaCalendarWeek /> Tuần </button>
-              <button
-                className={`schedule-management-page__switch-btn ${viewMode === 'month' ? 'active' : ''}`}
-                onClick={() => setViewMode('month')}
-              > <FaCalendarAlt /> Tháng </button>
+              <button className={`schedule-management-page__switch-btn ${viewMode === 'week' ? 'active' : ''}`} onClick={() => setViewMode('week')}> <FaCalendarWeek /> Tuần </button>
+              <button className={`schedule-management-page__switch-btn ${viewMode === 'month' ? 'active' : ''}`} onClick={() => setViewMode('month')}> <FaCalendarAlt /> Tháng </button>
             </div>
           )}
         </div>
       </div>
       
-      {/* Bộ lọc loại sự kiện (Giữ nguyên) */}
-      { (user.role === 'admin' || selectedUsers.length > 0) && (
+      {/* Bộ lọc loại sự kiện */}
+      {shouldShowCalendar && (
         <div className="schedule-management-page__event-type-filters">
           <span>Hiển thị:</span>
-          <button
-            className={`schedule-management-page__filter-btn ${eventTypeFilters.schedules ? 'active' : ''} filter-schedules`}
-            onClick={() => handleEventTypeToggle('schedules')}
-          >
-            <FaBusinessTime /> Lịch làm việc
-          </button>
-           <button
-            className={`schedule-management-page__filter-btn ${eventTypeFilters.overtime ? 'active' : ''} filter-overtime`}
-            onClick={() => handleEventTypeToggle('overtime')}
-          >
-            <FaClock /> Tăng ca
-          </button>
-          <button
-            className={`schedule-management-page__filter-btn ${eventTypeFilters.appointments ? 'active' : ''} filter-appointments`}
-            onClick={() => handleEventTypeToggle('appointments')}
-          >
-            <FaUserClock /> Lịch hẹn
-          </button>
-           <button
-            className={`schedule-management-page__filter-btn ${eventTypeFilters.leaves ? 'active' : ''} filter-leaves`}
-            onClick={() => handleEventTypeToggle('leaves')}
-          >
-            <FaExclamationTriangle /> Lịch nghỉ
-          </button>
+          <button className={`schedule-management-page__filter-btn ${eventTypeFilters.schedules ? 'active' : ''} filter-schedules`} onClick={() => handleEventTypeToggle('schedules')}><FaBusinessTime /> Lịch làm việc</button>
+           <button className={`schedule-management-page__filter-btn ${eventTypeFilters.overtime ? 'active' : ''} filter-overtime`} onClick={() => handleEventTypeToggle('overtime')}><FaClock /> Tăng ca</button>
+          <button className={`schedule-management-page__filter-btn ${eventTypeFilters.appointments ? 'active' : ''} filter-appointments`} onClick={() => handleEventTypeToggle('appointments')}><FaUserClock /> Lịch hẹn</button>
+           <button className={`schedule-management-page__filter-btn ${eventTypeFilters.leaves ? 'active' : ''} filter-leaves`} onClick={() => handleEventTypeToggle('leaves')}><FaExclamationTriangle /> Lịch nghỉ</button>
         </div>
       )}
 
-      {/* Hiển thị lịch (Giữ nguyên) */}
-      { (user.role === 'admin' || selectedUsers.length > 0) ? (
+      {/* Hiển thị lịch */}
+      {shouldShowCalendar ? (
         <>
-          {/* Navigation (Giữ nguyên) */}
           <div className="schedule-management-page__month-navigation">
             <button className="schedule-management-page__nav-button" onClick={() => handleDateChange('prev')}>
               <FaChevronLeft /> {(viewMode === 'week' || calendarDisplayMode === 'table') ? 'Tuần trước' : 'Tháng trước'}
@@ -1051,50 +1061,38 @@ const ScheduleManagementPage = () => {
             </button>
           </div>
           
-          {/* Render Lịch hoặc Bảng */}
           {loading.schedules ? (
              <div className="schedule-management-page__loading"><FaSpinner className="fa-spin"/></div>
           ) : (
             calendarDisplayMode === 'calendar' ? (
-              // Chế độ Lịch
               <CalendarView
                 schedules={filteredData.schedules}
                 overtimeSchedules={filteredData.overtime_schedules} 
                 leaveRequests={filteredData.leaves}
                 appointments={filteredData.appointments}
-                
                 workShiftConfig={workShiftConfig.filter(s => s?.is_active)}
                 viewMode={viewMode}
                 currentDate={currentDate}
                 selectedUsers={selectedUsers} 
-                
                 onEventClick={(event) => toast.info(`Sự kiện: ${event.id || event.reason}`)}
                 month={currentDate.getMonth() + 1}
                 year={currentDate.getFullYear()}
                 onDateClick={(date, leaves) => leaves.length > 0 && toast.info(`Nghỉ phép: ${leaves[0].reason}`)}
               />
             ) : (
-              // Chế độ Bảng
-              <ScheduleTableView
-                schedules={filteredData.schedules}
-                overtimeSchedules={filteredData.overtime_schedules} 
-                leaveRequests={filteredData.leaves}
-                appointments={filteredData.appointments}
-                loading={loading.schedules}
-              />
+              <ScheduleTableView schedules={filteredData.schedules} overtimeSchedules={filteredData.overtime_schedules} leaveRequests={filteredData.leaves} appointments={filteredData.appointments} loading={loading.schedules} />
             )
           )}
         </>
       ) : (
          <div className="schedule-management-page__empty-state">
            <MdOutlineErrorOutline />
-           <p>Vui lòng chọn {activeTab === 'doctor-schedule' ? 'bác sĩ' : 'nhân viên'} để xem lịch (Admin có thể xem tất cả).</p>
+           <p>Vui lòng chọn {activeTab === 'doctor-schedule' ? 'bác sĩ' : 'nhân viên'} để xem lịch.</p>
          </div>
       )}
     </>
   );
   }
-
 
   return (
     <div className="schedule-management-page__container">
@@ -1125,7 +1123,7 @@ const ScheduleManagementPage = () => {
           >
             <FaUserNurse /> Lịch nhân viên
           </button>
-      {canRegisterLeaveOrShift() && (
+      {canApprove && (
             <button
               className={`schedule-management-page__tab ${activeTab === 'manage-registrations' ? 'schedule-management-page__tab--active' : ''}`}
               onClick={() => handleTabChange('manage-registrations')}
@@ -1140,15 +1138,30 @@ const ScheduleManagementPage = () => {
             </button>
           )}
           {(user.role === 'staff' || user.role === 'doctor') && (
-             <button
-                className="schedule-management-page__button schedule-management-page__button--primary"
-                style={{marginLeft: 'auto', alignSelf: 'center'}}
-                onClick={() => setShowOvertimeEditor(true)}
-              >
-                <FaClock /> Đăng ký Tăng ca
-              </button>
+             <div style={{ marginLeft: 'auto', display: 'flex', gap: '10px', alignSelf: 'center' }}>
+                <button
+                  className="schedule-management-page__button schedule-management-page__button--secondary"
+                  onClick={() => window.location.href = '/lich-cua-toi'}
+                  style={{ background: '#e0f2fe', color: '#1e3a8a', border: '1px solid #bae6fd', padding: '8px 16px', borderRadius: '6px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+                >
+                  <FaCalendarAlt /> Đăng ký Ca làm
+                </button>
+                <button
+                  className="schedule-management-page__button schedule-management-page__button--secondary"
+                  onClick={() => window.location.href = '/lich-cua-toi'}
+                  style={{ background: '#fef3c7', color: '#9a3412', border: '1px solid #fde68a', padding: '8px 16px', borderRadius: '6px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+                >
+                  <FaUmbrellaBeach /> Xin Nghỉ Phép
+                </button>
+                <button
+                  className="schedule-management-page__button schedule-management-page__button--primary"
+                  onClick={() => setShowOvertimeEditor(true)}
+                  style={{ padding: '8px 16px', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+                >
+                  <FaClock /> Đăng ký Tăng ca
+                </button>
+             </div>
           )}
-        </div>
 
         {/* TAB 1: CONFIG (Giữ nguyên) */}
         {activeTab === 'config' && user.role === 'admin' && (
@@ -1440,6 +1453,7 @@ const ScheduleManagementPage = () => {
         }}
       />
       
+    </div>
     </div>
   );
 };

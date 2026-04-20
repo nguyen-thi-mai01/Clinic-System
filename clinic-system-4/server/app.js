@@ -34,10 +34,12 @@ const staffRoutes = require('./routes/staffRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const systemRoutes = require('./routes/systemRoutes');
 const forumRoutes = require('./routes/forumRoutes');
+const communityRoutes = require('./routes/communityRoutes');
 const consultationRoutes = require('./routes/consultationRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 const marketingRoutes = require('./routes/marketingRoutes');
 const pharmacyRoutes = require('./routes/pharmacyRoutes');
+const contactRoutes = require('./routes/contactRoutes');
 
 // Khởi tạo ứng dụng Express
 const app = express();
@@ -103,10 +105,12 @@ app.use('/api/staff', staffRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/settings', systemRoutes);
 app.use('/api/forum', forumRoutes);
+app.use('/api/community', communityRoutes);
 app.use('/api/consultations', consultationRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/marketing', marketingRoutes);
 app.use('/api/pharmacy', pharmacyRoutes);
+app.use('/api/contact', contactRoutes);
 
 // ========== HEALTH CHECK ENDPOINT ==========
 app.get('/api/health', (req, res) => {
@@ -131,7 +135,7 @@ wss.on('connection', (ws, req) => {
   console.log(' WebSocket client đã kết nối');
   
   let userId = null;
-  let currentConsultationId = null;
+  let currentConsultationId = null;
 // --- [THÊM MỚI] ADMIN MONITORING VARIABLES ---
   let isAdminMonitor = false;
   
@@ -297,8 +301,8 @@ wss.on('connection', (ws, req) => {
         // --------------------------------------
 
         default:
-          console.log(` Unknown message type: ${type}`);
-      }
+          console.log(` Unknown message type: ${type}`);
+      }
     } catch (error) {
       console.error('Error processing WebSocket message:', error);
     }
@@ -312,15 +316,15 @@ wss.on('connection', (ws, req) => {
       connections.delete(userId);
       
       // Xóa khỏi phòng consultation
-      if (currentConsultationId && consultationRooms.has(currentConsultationId)) {
-        consultationRooms.get(currentConsultationId).delete(userId);
-        
-        // Thông báo cho người khác
-        broadcastToConsultation(currentConsultationId, {
-          type: 'user_left',
-          payload: { user_id: userId }
-        }, userId);
-      }
+      if (currentConsultationId && consultationRooms.has(currentConsultationId)) {
+        consultationRooms.get(currentConsultationId).delete(userId);
+        
+        // Thông báo cho người khác
+        broadcastToConsultation(currentConsultationId, {
+          type: 'user_left',
+          payload: { user_id: userId }
+        }, userId);
+      }
     }
   });
 

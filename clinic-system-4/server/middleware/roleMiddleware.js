@@ -177,7 +177,81 @@ const roleMiddleware = (requiredPermission = null, allowedRoles = []) => {
               hasPermission = true;
             }
             break;
+          // server/middleware/roleMiddleware.js — trong switch(requiredPermission)
+          // --- CLINICAL SPECIFIC ---
+          case 'clinical:register_for_doctor':
+            if (department === 'clinical' && permissions?.schedule?.includes('register_for_doctor')) {
+              hasPermission = true;
+            }
+            break;
+          case 'clinical:approve_appointment':
+            if (department === 'clinical' && (
+              permissions?.appointments?.includes('approve') || rank === 'manager'
+            )) {
+              hasPermission = true;
+            }
+            break;
+          case 'medical_records:edit_vitals':
+            // Trợ lý được nhập chỉ số sinh tồn, không được xác nhận kết luận
+            if (department === 'clinical' && permissions?.medical_records?.includes('edit_vitals')) {
+              hasPermission = true;
+            }
+            break;
+          case 'medical_records:conclude':
+            // CHỈ doctor hoặc clinical manager mới được xác nhận kết luận
+            hasPermission = false; // Staff clinical KHÔNG được phép
+            break;
+          
+          // --- BẮT ĐẦU SỬA: ĐỒNG BỘ QUYỀN GIÁM SÁT TƯ VẤN ---
+          case 'consultation_realtime:monitor':
+            // Cho phép nếu có quyền giám sát của hệ thống IT HOẶC quyền giám sát của Lâm sàng/CSKH
+            if (
+              (permissions?.consultation_realtime && permissions.consultation_realtime.includes('monitor')) ||
+              (permissions?.consultations && permissions.consultations.includes('monitor'))
+            ) {
+              hasPermission = true;
+            }
+            break;
+
+          case 'consultation_realtime:resolve_errors':
+            // Cho phép xử lý sự cố nếu có quyền hệ thống HOẶC quyền đóng tư vấn của Lâm sàng
+            if (
+              (permissions?.consultation_realtime && permissions.consultation_realtime.includes('resolve_errors')) ||
+              (permissions?.consultations && permissions.consultations.includes('close'))
+            ) {
+              hasPermission = true;
+            }
+            break;
+          // --- KẾT THÚC SỬA ---
+
+          
+
           // --- FALLBACK: Check JSON permissions field ---
+          // --- COMMUNITY GROUP PERMISSIONS ---
+          case 'community:create_group':
+            // Chỉ doctor, staff, admin — patient KHÔNG được tạo nhóm
+            if (user.role === 'doctor' || user.role === 'admin') {
+              hasPermission = true;
+            } else if (department && ['content', 'support', 'clinical', 'system', 'finance'].includes(department)) {
+              hasPermission = true;
+            }
+            break;
+          case 'community:manage_group':
+            // Owner/mod được xử lý ở controller, đây là fallback cho staff/admin
+            if (user.role === 'admin') {
+              hasPermission = true;
+            } else if (department && (department === 'content' || department === 'support') && rank === 'manager') {
+              hasPermission = true;
+            }
+            break;
+          case 'community:moderate_post':
+            if (user.role === 'admin' || user.role === 'doctor') {
+              hasPermission = true;
+            } else if (department && (department === 'content' || department === 'support')) {
+              hasPermission = true;
+            }
+            break;
+
           default:
             if (permissions && typeof permissions === 'object') {
               const [module, action] = requiredPermission.split(':');
@@ -190,9 +264,6 @@ const roleMiddleware = (requiredPermission = null, allowedRoles = []) => {
                   hasPermission = true;
                 }
               }
-            }
-            if (!hasPermission && allowedRoles.includes(user.role)) {
-              hasPermission = true;
             }
             break;
         }
@@ -211,6 +282,20 @@ const roleMiddleware = (requiredPermission = null, allowedRoles = []) => {
 
         req.staffProfile = staffProfile;
         return next();
+      }
+
+      // 4.5. KIỂM TRA QUYỀN ĐẶC QUYỀN CỦA BÁC SĨ (Viết bài/Sửa bài/Đề xuất)
+      if (user.role === 'doctor' && requiredPermission) {
+        const doctorAllowedPermissions = [
+          'articles:create',       // Quyền gửi bài viết mới
+          'articles:edit',         // Quyền sửa bài viết của mình
+          'articles:delete',       // Quyền xóa bài nháp của mình
+          'articles:create_draft'  // Quyền tạo đề xuất nháp
+        ];
+        
+        if (doctorAllowedPermissions.includes(requiredPermission)) {
+          return next();
+        }
       }
 
       // 5. DOCTOR và PATIENT - Check allowedRoles HOẶC requiredPermission

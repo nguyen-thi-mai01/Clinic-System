@@ -6,6 +6,31 @@
 export const FORUM_ROUTE = '/dien-dan-suc-khoe';
 export const FORUM_QUESTION_ROUTE = `${FORUM_ROUTE}/cau-hoi`;
 
+// ✅ COMMUNITY GROUPS
+export const COMMUNITY_ROUTE = '/cong-dong';
+export const COMMUNITY_GROUP_ROUTE = `${COMMUNITY_ROUTE}/nhom`;
+
+// Từ khóa nhạy cảm — kích hoạt nút redirect sang Consultation
+export const SENSITIVE_KEYWORDS = [
+  'đơn thuốc', 'liều lượng', 'liều dùng', 'mg/kg', 'ml/ngày',
+  'xét nghiệm', 'kết quả xét nghiệm', 'x-quang', 'siêu âm', 'mri', 'ct scan',
+  'chẩn đoán', 'phác đồ điều trị'
+];
+
+// Từ khóa khẩn cấp — kích hoạt popup Video Call ngay lập tức
+export const EMERGENCY_KEYWORDS = [
+  'đau thắt ngực', 'khó thở', 'mất ý thức', 'ngất xỉu',
+  'sốt cao co giật', 'xuất huyết', 'liệt nửa người', 'đột quỵ'
+];
+
+// Quota tạo nhóm theo role
+export const GROUP_CREATION_QUOTA = {
+  doctor: Infinity,
+  staff: Infinity,
+  admin: Infinity,
+  patient: 0  // Patient KHÔNG được tạo nhóm
+};
+
 export const WORK_SHIFTS = {
   MORNING: {
     label: 'Ca sáng',

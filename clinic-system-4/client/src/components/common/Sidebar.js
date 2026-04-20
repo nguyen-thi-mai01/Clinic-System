@@ -36,9 +36,10 @@ import {
   FaGift,      // <--- THÊM MỚI (Icon quà tặng)
   FaBullhorn,  // <--- THÊM MỚI (Icon sự kiện/loa)
   FaGamepad,
-  FaWarehouse  // <--- KHO THUỐC
+  FaWarehouse,  // <--- KHO THUỐC
+  FaEnvelope   // <-- THÊM ICON NÀY CHO TRANG LIÊN HỆ
 } from 'react-icons/fa';
-import usePermissions from '../../hooks/usePermissions'; //  THÊM: Import hook kiểm tra quyền
+import usePermissions from '../../hooks/usePermissions';
 import './Sidebar.css';
 
 const Sidebar = ({ onToggle }) => {
@@ -229,6 +230,7 @@ const Sidebar = ({ onToggle }) => {
     items.push({ id: 'dashboard', type: 'item', to: '/dashboard', icon: FaTachometerAlt, label: 'Tổng quan' });
     items.push({ id: 'profile', type: 'item', to: '/ho-so-nguoi-dung', icon: FaUserCircle, label: 'Tài khoản' });
     items.push({ id: 'my_forum', type: 'item', to: '/dien-dan-cua-toi', icon: FaRegComments, label: 'Diễn đàn của tôi' });
+    
 
     // Patient
     if (user && user.role === 'patient') {
@@ -262,10 +264,11 @@ const Sidebar = ({ onToggle }) => {
     // Doctor
     if (user && user.role === 'doctor') {
       items.push({ id: 'doctor_my_appointments', type: 'item', to: '/lich-hen-cua-toi', icon: FaCalendarAlt, label: 'Lịch hẹn của tôi' });
+      items.push({ id: 'doctor_medical_records', type: 'item', to: '/ho-so-benh-an', icon: FaFileMedicalAlt, label: 'Hồ sơ bệnh nhân' });
       items.push({ id: 'doctor_consultations', type: 'dropdown', icon: FaRegComments, label: 'Quản lý Tư vấn' });
-      // -----------------------
       items.push({ id: 'doctor_schedule', type: 'item', to: '/lich-cua-toi', icon: FaCalendarCheck, label: 'Lịch của tôi' });
-      items.push({ id: 'doctor_articles', type: 'dropdownItems', icon: FaNewspaper, label: 'Quản lý Bài viết', items: [
+      items.push({ id: 'doctor_community', type: 'item', to: '/quan-ly-nhom-cong-dong', icon: FaUsers, label: 'Nhóm cộng đồng' });
+      items.push({ id: 'manage_articles_doctor', type: 'dropdownItems', icon: FaNewspaper, label: 'Quản lý Bài viết', items: [
         { to: '/quan-ly-bai-viet', label: 'Bài viết' },
         { to: '/quan-ly-thuoc', label: 'Thông tin thuốc' },
         { to: '/quan-ly-benh-ly', label: 'Thông tin bệnh lý' }
@@ -276,37 +279,59 @@ const Sidebar = ({ onToggle }) => {
 
     // Staff
     if (user && user.role === 'staff') {
+      const dept = user?.role_info?.department || user?.staff?.department;
+      const rank = user?.role_info?.rank || user?.staff?.rank;
+
+      // Lịch cá nhân — luôn hiện
+      items.push({ id: 'staff_schedule', type: 'item', to: '/lich-cua-toi', icon: FaCalendarCheck, label: 'Lịch của tôi' });
+
+      // Quản lý nhân viên — manager hoặc staff có quyền staff_management
+      if (rank === 'manager' || canAccessModule('staff_management')) {
+        items.push({ id: 'manage_staff', type: 'item', to: '/quan-ly-nhan-vien', icon: FaUserTie, label: 'Quản lý nhân viên' });
+      }
+      // === CLINICAL ===
       if (canAccessModule('patients')) {
         items.push({ id: 'manage_patients', type: 'item', to: '/quan-ly-benh-nhan', icon: FaUsers, label: 'Quản lý bệnh nhân' });
       }
-      
-
-      if (canAccessModule('doctors')) {
-        items.push({ 
-          id: 'manage_doctors_staff', 
-          type: 'item', 
-          to: '/quan-ly-bac-si', 
-          icon: FaUserMd, 
-          label: 'Quản lý bác sĩ' 
-        });
+      // Khóa vĩnh viễn menu Quản lý Bác sĩ đối với phòng Vận hành lâm sàng
+      if (canAccessModule('doctors') && dept !== 'clinical') {
+        items.push({ id: 'manage_doctors_staff', type: 'item', to: '/quan-ly-bac-si', icon: FaUserMd, label: 'Quản lý bác sĩ' });
       }
-      
       if (canAccessModule('medical_records')) {
         items.push({ id: 'manage_medical_records', type: 'item', to: '/ho-so-benh-an', icon: FaFileMedicalAlt, label: 'Hồ sơ bệnh án' });
       }
-      items.push({ id: 'staff_schedule', type: 'item', to: '/lich-cua-toi', icon: FaCalendarCheck, label: 'Lịch của tôi' });
-      if (isAdmin || (user.staff && user.staff.rank === 'manager')) {
-        items.push({ id: 'manage_staff', type: 'item', to: '/quan-ly-nhan-vien', icon: FaUserTie, label: 'Quản lý nhân viên' });
-      }
       if (canAccessModule('appointments')) {
-        items.push({ id: 'manage_appointments', type: 'item', to: '/quan-ly-lich-hen', icon: FaClipboardList, label: 'Quản lý lịch hẹn' });
+      items.push({ id: 'manage_appointments', type: 'item', to: '/quan-ly-lich-hen', icon: FaClipboardList, label: 'Quản lý lịch hẹn' });
       }
-      if (canAccessModule('consultations') || canAccessModule('consultation_pricing')) {
+      // --- BẮT ĐẦU SỬA: CHỈ HIỆN "QUẢN LÝ LỊCH LÀM VIỆC" CHO MANAGER HOẶC NGƯỜI CÓ QUYỀN DUYỆT ---
+      if (
+        rank === 'manager' || 
+        hasPermission('work_shift', 'approve_shift') || 
+        hasPermission('work_shift', 'approve_leave') || 
+        hasPermission('work_shift', 'approve_overtime')
+      ) {
+        items.push({ id: 'work_schedule', type: 'item', to: '/quan-ly-lich-lam-viec', icon: FaCalendarCheck, label: 'Quản lý lịch làm việc' });
+      }
+      // --- KẾT THÚC SỬA ---
+
+      if (dept === 'clinical' && canAccessModule('pharmacy')) { // Giả sử module bạn đặt tên là pharmacy
+        items.push({ id: 'pharmacy_stock_staff', type: 'item', to: '/quan-ly-kho-thuoc', icon: FaWarehouse, label: 'Quản lý Kho Thuốc' });
+      }
+
+      // === SUPPORT / FINANCE (Tư vấn & Giám sát sự cố) ===
+      if (canAccessModule('consultations') || canAccessModule('consultation_pricing') || canAccessModule('consultation_realtime') || canAccessModule('video_call')) {
         items.push({ id: 'manage_consultations', type: 'dropdown', icon: FaRegComments, label: 'Quản lý Tư vấn' });
       }
+
+      // === SYSTEM (Dịch vụ) ===
       if (canAccessModule('services') || canAccessModule('service_categories')) {
         items.push({ id: 'manage_services', type: 'dropdown', icon: FaBriefcaseMedical, label: 'Quản lý Dịch vụ' });
       }
+      if (canAccessModule('system_settings')) {
+        items.push({ id: 'manage_system', type: 'item', to: '/quan-ly-he-thong', icon: FaCogs, label: 'Quản lý hệ thống' });
+      }
+
+      // === CONTENT (Bài viết, Diễn đàn) ===
       if (canAccessModule('articles')) {
         items.push({ id: 'manage_articles', type: 'dropdownItems', icon: FaNewspaper, label: 'Quản lý Bài viết', items: [
           { to: '/quan-ly-bai-viet', label: 'Bài viết' },
@@ -315,22 +340,27 @@ const Sidebar = ({ onToggle }) => {
         ]});
       }
       if (canAccessModule('forum')) {
-        items.push({ id: 'manage_forum', type: 'item', to: '/quan-ly-dien-dan', icon: FaCommentDots, label: 'Quản lý diễn đàn' });
+        items.push({ id: 'manage_forum', type: 'dropdownItems', icon: FaCommentDots, label: 'Diễn đàn & Cộng đồng', items: [
+          { to: '/quan-ly-dien-dan', label: 'Quản lý diễn đàn' },
+          { to: '/quan-ly-nhom-cong-dong', label: 'Quản lý nhóm cộng đồng' }
+        ]});
       }
-      if (canAccessModule('system_settings')) {
-        items.push({ id: 'manage_system', type: 'item', to: '/quan-ly-he-thong', icon: FaCogs, label: 'Quản lý hệ thống' });
+      
+      // THÊM QUẢN LÝ LIÊN HỆ (Chỉ hiện đối với staff chăm sóc khách hàng)
+      if (dept === 'support') {
+        items.push({ id: 'manage_contact', type: 'item', to: '/quan-ly-lien-he', icon: FaEnvelope, label: 'Quản lý liên hệ' });
       }
+
+      // === FINANCE (Thanh toán) ===
       if (canAccessModule('payments')) {
         items.push({ id: 'stats', type: 'item', to: '/thong-ke', icon: FaChartPie, label: 'Thống kê tổng quan' });
         items.push({ id: 'manage_finance', type: 'dropdown', icon: FaMoneyBillWave, label: 'Quản lý Tài chính' });
       }
-      items.push({ id: 'pharmacy_stock_staff', type: 'item', to: '/quan-ly-kho-thuoc', icon: FaWarehouse, label: 'Quản lý Kho Thuốc' });
+
       items.push({ id: 'saved_articles_staff', type: 'item', to: '/bai-viet-da-luu', icon: FaBookmark, label: 'Bài viết đã lưu' });
-      // SỬA: Loại bỏ 'staff' khỏi điều kiện này để tránh trùng lặp menu
-      if (user.role === 'admin' || user.role === 'support') {
-        items.push({ id: 'work_schedule', type: 'item', to: '/quan-ly-lich-lam-viec', icon: FaCalendarCheck, label: 'Quản lý lịch làm việc' });
-      }
     }
+
+      
 
     // Admin
     if (user && user.role === 'admin') {
@@ -339,7 +369,11 @@ const Sidebar = ({ onToggle }) => {
       items.push({ id: 'admin_work_schedule', type: 'item', to: '/quan-ly-lich-lam-viec', icon: FaCalendarCheck, label: 'Quản lý lịch làm việc' });
       items.push({ id: 'admin_consultations', type: 'dropdown', icon: FaRegComments, label: 'Quản lý Tư vấn' });
       items.push({ id: 'admin_finance', type: 'dropdown', icon: FaMoneyBillWave, label: 'Quản lý Tài chính' });
-      items.push({ id: 'admin_forum', type: 'item', to: '/quan-ly-dien-dan', icon: FaCommentDots, label: 'Quản lý diễn đàn' });
+      items.push({ id: 'admin_forum', type: 'dropdownItems', icon: FaCommentDots, label: 'Diễn đàn & Cộng đồng', items: [
+        { to: '/quan-ly-dien-dan', label: 'Quản lý diễn đàn' },
+        { to: '/quan-ly-nhom-cong-dong', label: 'Quản lý nhóm cộng đồng' }
+      ]});
+      items.push({ id: 'admin_contact', type: 'item', to: '/quan-ly-lien-he', icon: FaEnvelope, label: 'Quản lý liên hệ' }); // <-- THÊM DÒNG NÀY
       items.push({ id: 'admin_users', type: 'item', to: '/quan-ly-nguoi-dung', icon: FaUsers, label: 'Quản lý người dùng' });
       items.push({ id: 'admin_staff', type: 'item', to: '/quan-ly-nhan-vien', icon: FaUserTie, label: 'Quản lý nhân viên' });
       items.push({ id: 'admin_specialties', type: 'item', to: '/quan-ly-chuyen-khoa', icon: FaStethoscope, label: 'Quản lý chuyên khoa' });
@@ -479,22 +513,22 @@ const Sidebar = ({ onToggle }) => {
               {item.type === 'dropdown' && (
                 // Render specific dropdowns by id so we preserve the permission-based children
                 <>
-                  {item.id === 'manage_consultations' && (canAccessModule('consultations') || canAccessModule('consultation_pricing')) && (
+                  {item.id === 'manage_consultations' && (canAccessModule('consultations') || canAccessModule('consultation_pricing') || canAccessModule('consultation_realtime') || canAccessModule('video_call')) && (
                     <MenuDropdown
                       icon={FaRegComments}
                       label={item.label}
                       isOpen={isConsultationMenuOpen}
                       onToggle={() => setConsultationMenuOpen(!isConsultationMenuOpen)}
                     >
-                      {canAccessModule('consultations') && (
-                        <>
-                          <Link to="/quan-ly-tu-van/realtime" className={`sidebar-submenu-link ${location.pathname === '/quan-ly-tu-van/realtime' && !location.search.includes('video') ? 'sidebar-active' : ''}`}>
-                            <span className="sidebar-submenu-dot">•</span> Quản lý Realtime
-                          </Link>
-                          <Link to="/quan-ly-tu-van/realtime?type=video" className={`sidebar-submenu-link ${location.pathname === '/quan-ly-tu-van/realtime' && location.search.includes('video') ? 'sidebar-active' : ''}`}>
-                            <span className="sidebar-submenu-dot">•</span> Quản lý tư vấn video call
-                          </Link>
-                        </>
+                      {(canAccessModule('consultations') || canAccessModule('consultation_realtime')) && (
+                        <Link to="/quan-ly-tu-van/realtime" className={`sidebar-submenu-link ${location.pathname === '/quan-ly-tu-van/realtime' && !location.search.includes('video') ? 'sidebar-active' : ''}`}>
+                          <span className="sidebar-submenu-dot">•</span> Quản lý Realtime
+                        </Link>
+                      )}
+                      {(canAccessModule('consultations') || canAccessModule('video_call')) && (
+                        <Link to="/quan-ly-tu-van/realtime?type=video" className={`sidebar-submenu-link ${location.pathname === '/quan-ly-tu-van/realtime' && location.search.includes('video') ? 'sidebar-active' : ''}`}>
+                          <span className="sidebar-submenu-dot">•</span> Quản lý tư vấn video call
+                        </Link>
                       )}
                       {(hasPermission('consultation_pricing', 'create') || hasPermission('consultation_pricing', 'edit') || hasPermission('consultation_pricing', 'delete') || hasPermission('consultation_pricing', 'hide') || hasPermission('consultation_pricing', 'set_price')) && (
                         <Link to="/quan-ly-tu-van/goi-dich-vu" className={`sidebar-submenu-link ${location.pathname === '/quan-ly-tu-van/goi-dich-vu' ? 'sidebar-active' : ''}`}>

@@ -390,148 +390,172 @@ const ConsultationBookingPage = () => {
   };
 
   return (
-    <div className="cbp-page">
-      <div className="cbp-container">
-        
-        {/* Header */}
-        <div className="cbp-header">
-          <div className="cbp-header-top">
-            <button className="cbp-back-btn" onClick={() => navigate(-1)} title="Quay lại">
-              <FaArrowLeft /> Quay lại
-            </button>
-            <button className="cbp-switch-btn" onClick={() => navigate('/dat-lich-hen')} title="Đặt lịch hẹn dịch vụ thường">
-              <FaCalendarAlt /> Dịch vụ thường
-            </button>
-          </div>
-          <h1><FaComments /> Đặt Lịch Tư Vấn Trực Tuyến</h1>
-          <p>Vui lòng hoàn tất các thông tin dưới đây để đặt lịch</p>
+    <div className="consultation-booking-page">
+      <div className="consultation-booking-container">
+
+        {/* Top nav */}
+        <div className="consultation-booking-topbar">
+          <button className="consultation-booking-back-btn" onClick={() => navigate(-1)}>
+            <FaArrowLeft /> Quay lại
+          </button>
+          <button className="consultation-booking-switch-btn" onClick={() => navigate('/dat-lich-hen')}>
+            <FaCalendarAlt /> Đặt lịch dịch vụ thường
+          </button>
         </div>
 
-        <div className="cbp-main-content">
+        {/* Unified card */}
+        <div className="consultation-booking-card">
+
+          {/* Card header */}
+          <div className="consultation-booking-card-header">
+            <div className="consultation-booking-card-header-icon"><FaComments /></div>
+            <div className="consultation-booking-card-header-text">
+              <h1>Đặt Lịch Tư Vấn Trực Tuyến</h1>
+              <p>Vui lòng hoàn tất các thông tin dưới đây để đặt lịch</p>
+            </div>
+          </div>
+
+          {/* Card body: 2 cols */}
+          <div className="consultation-booking-card-body">
+
             {/* === LEFT COL: CHI TIẾT ĐẶT HẸN === */}
-            <div className="cbp-left-col">
-                <h2>Nội dung chi tiết đặt hẹn</h2>
-                
-                {/* 3 Items Responsive Grid: Specialty, Doctor, Type */}
-                <div className="cbp-top-3-grid">
-                    {/* 1. Chuyên khoa */}
-                    <div className="cbp-form-group">
-                        <label>Chuyên khoa <span className="req">*</span></label>
-                        <select 
-                            name="specialty_id" 
-                            value={formData.specialty_id} 
-                            onChange={handleInputChange}
-                            className={`cbp-input ${errors.specialty_id ? 'error' : ''}`}
-                        >
-                            <option value="">-- Chọn chuyên khoa --</option>
-                            {Array.isArray(specialties) && specialties.map(s => (
-                                <option key={s.id} value={s.id}>{s.name}</option>
-                            ))}
-                        </select>
-                        {errors.specialty_id && <span className="cbp-err">{errors.specialty_id}</span>}
-                    </div>
+            <div className="consultation-booking-left-col">
+                <h2 className="consultation-booking-section-title">
+                    <FaStethoscope /> Nội dung chi tiết đặt hẹn
+                </h2>
 
-                    {/* 2. Bác sĩ */}
-                    <div className="cbp-form-group">
-                        <label>Bác sĩ <span className="req">*</span></label>
-                        <select 
-                            name="doctor_id" 
-                            value={formData.doctor_id} 
-                            onChange={handleDoctorSelect}
-                            className={`cbp-input ${errors.doctor_id ? 'error' : ''}`}
-                            disabled={!formData.specialty_id}
-                        >
-                            <option value="">-- Chọn bác sĩ --</option>
-                            {doctors.map(d => (
-                                <option key={d.id} value={d.user_id}>
-                                    BS. {d.user?.full_name || 'Không tên'}
-                                </option>
-                            ))}
-                        </select>
-                        {errors.doctor_id && <span className="cbp-err">{errors.doctor_id}</span>}
-                    </div>
-
-                    {/* 3. Loại Tư vấn (Filter) */}
-                    <div className="cbp-form-group">
-                        <label>Hình thức tư vấn <span className="req">*</span></label>
-                        <div className="cbp-type-tabs">
-                            <button 
-                                className={`cbp-type-btn ${filterType === 'chat' ? 'active' : ''}`}
-                                onClick={() => setFilterType('chat')}
-                            >
-                                <FaComments/> Chat
-                            </button>
-                            <button 
-                                className={`cbp-type-btn ${filterType === 'video' ? 'active' : ''}`}
-                                onClick={() => setFilterType('video')}
-                            >
-                                <FaVideo/> Video Call
-                            </button>
-                        </div>
-                    </div>
+                {/* 1. Chuyên khoa */}
+                <div className="consultation-booking-form-group">
+                    <label className="consultation-booking-label">
+                        Chuyên khoa <span className="consultation-booking-required">*</span>
+                    </label>
+                    <select 
+                        name="specialty_id" 
+                        value={formData.specialty_id} 
+                        onChange={handleInputChange}
+                        className={`consultation-booking-select ${errors.specialty_id ? 'error' : ''}`}
+                    >
+                        <option value="">-- Chọn chuyên khoa --</option>
+                        {Array.isArray(specialties) && specialties.map(s => (
+                            <option key={s.id} value={s.id}>{s.name}</option>
+                        ))}
+                    </select>
+                    {errors.specialty_id && <span className="consultation-booking-error-msg">{errors.specialty_id}</span>}
                 </div>
 
-                {/* Doctor Preview Small */}
+                {/* 2. Bác sĩ */}
+                <div className="consultation-booking-form-group">
+                    <label className="consultation-booking-label">
+                        Bác sĩ <span className="consultation-booking-required">*</span>
+                    </label>
+                    <select 
+                        name="doctor_id" 
+                        value={formData.doctor_id} 
+                        onChange={handleDoctorSelect}
+                        className={`consultation-booking-select ${errors.doctor_id ? 'error' : ''}`}
+                        disabled={!formData.specialty_id}
+                    >
+                        <option value="">-- Chọn bác sĩ --</option>
+                        {doctors.map(d => (
+                            <option key={d.id} value={d.user_id}>
+                                BS. {d.user?.full_name || 'Không tên'}
+                            </option>
+                        ))}
+                    </select>
+                    {errors.doctor_id && <span className="consultation-booking-error-msg">{errors.doctor_id}</span>}
+                </div>
+
+                {/* Doctor Preview Card */}
                 {selectedDoctor && (
-                    <div className="cbp-doc-preview">
-                        <img src={selectedDoctor.avatar_url || '/default-avatar.png'} alt="avt" />
-                        <div>
-                            <strong>BS. {selectedDoctor.full_name}</strong>
-                            <span>{selectedDoctor.roleData?.specialty?.name}</span>
+                    <div className="consultation-booking-doctor-card">
+                        <img 
+                            className="consultation-booking-doctor-avatar"
+                            src={selectedDoctor.avatar_url || '/default-avatar.png'} 
+                            alt="avatar" 
+                        />
+                        <div className="consultation-booking-doctor-info">
+                            <span className="consultation-booking-doctor-name">BS. {selectedDoctor.full_name}</span>
+                            <span className="consultation-booking-doctor-specialty">{selectedDoctor.roleData?.specialty?.name}</span>
                         </div>
                     </div>
                 )}
 
+                {/* 3. Loại Tư vấn */}
+                <div className="consultation-booking-form-group">
+                    <label className="consultation-booking-label">
+                        Hình thức tư vấn <span className="consultation-booking-required">*</span>
+                    </label>
+                    <div className="consultation-booking-type-tabs">
+                        <button 
+                            className={`consultation-booking-type-btn ${filterType === 'chat' ? 'active' : ''}`}
+                            onClick={() => setFilterType('chat')}
+                        >
+                            <FaComments /> Chat
+                        </button>
+                        <button 
+                            className={`consultation-booking-type-btn ${filterType === 'video' ? 'active' : ''}`}
+                            onClick={() => setFilterType('video')}
+                        >
+                            <FaVideo /> Video Call
+                        </button>
+                    </div>
+                </div>
+
                 {/* 4. Gói Dịch vụ */}
-                <div className="cbp-form-group">
-                    <label>Gói dịch vụ <span className="req">*</span></label>
-                    <div className="cbp-pkg-list">
+                <div className="consultation-booking-form-group">
+                    <label className="consultation-booking-label">
+                        Gói dịch vụ <span className="consultation-booking-required">*</span>
+                    </label>
+                    <div className="consultation-booking-pkg-list">
                         {allPackages.filter(p => p.package_type === filterType).length === 0 ? (
-                            <div className="cbp-empty-pkg">Bác sĩ chưa có gói dịch vụ loại này.</div>
+                            <div className="consultation-booking-pkg-empty">Bác sĩ chưa có gói dịch vụ loại này.</div>
                         ) : (
                             allPackages.filter(p => p.package_type === filterType).map(pkg => (
-                                <label key={pkg.id} className={`cbp-pkg-item ${formData.consultation_pricing_id === pkg.id ? 'selected' : ''}`}>
+                                <label key={pkg.id} className={`consultation-booking-pkg-item ${formData.consultation_pricing_id === pkg.id ? 'selected' : ''}`}>
                                     <input 
-                                        type="radio" name="pkg" 
+                                        type="radio"
+                                        className="consultation-booking-pkg-radio"
+                                        name="pkg" 
                                         checked={formData.consultation_pricing_id === pkg.id}
                                         onChange={() => {
                                             setFormData(prev => ({...prev, consultation_pricing_id: pkg.id}));
                                             setErrors(prev => ({...prev, consultation_pricing_id: ''}));
                                         }}
                                     />
-                                    <div className="cbp-pkg-info">
-                                        <strong>{pkg.package_name}</strong>
-                                        <span>{pkg.duration_minutes} phút</span>
+                                    <div className="consultation-booking-pkg-info">
+                                        <span className="consultation-booking-pkg-name">{pkg.package_name}</span>
+                                        <span className="consultation-booking-pkg-duration">{pkg.duration_minutes} phút</span>
                                     </div>
-                                    <div className="cbp-pkg-price">{formatCurrency(pkg.price)}</div>
+                                    <div className="consultation-booking-pkg-price">{formatCurrency(pkg.price)}</div>
                                 </label>
                             ))
                         )}
                     </div>
-                    {errors.consultation_pricing_id && <span className="cbp-err">{errors.consultation_pricing_id}</span>}
+                    {errors.consultation_pricing_id && <span className="consultation-booking-error-msg">{errors.consultation_pricing_id}</span>}
                 </div>
 
                 {/* 5. Ngày & Giờ */}
-                <div className="cbp-form-group">
-                    <label>Thời gian khám <span className="req">*</span></label>
-                    <div className="cbp-date-tabs">
+                <div className="consultation-booking-form-group">
+                    <label className="consultation-booking-label">
+                        Thời gian khám <span className="consultation-booking-required">*</span>
+                    </label>
+                    <div className="consultation-booking-date-tabs">
                         {nextThreeDays.map(d => {
-                            // Fix: Sử dụng local date string thay vì ISO để tránh lệch timezone
                             const year = d.getFullYear();
                             const month = String(d.getMonth() + 1).padStart(2, '0');
                             const day = String(d.getDate()).padStart(2, '0');
                             const dStr = `${year}-${month}-${day}`;
                             return (
                                 <button key={dStr} 
-                                    className={`cbp-date-btn ${formData.date === dStr ? 'active' : ''}`}
+                                    className={`consultation-booking-date-btn ${formData.date === dStr ? 'active' : ''}`}
                                     onClick={() => setFormData(prev => ({...prev, date: dStr, time: ''}))}
                                 >
-                                    <span>{d.toLocaleDateString('vi-VN', {weekday: 'short'})}</span>
-                                    <strong>{d.getDate()}/{d.getMonth()+1}</strong>
+                                    <span className="consultation-booking-date-btn-day">{d.toLocaleDateString('vi-VN', {weekday: 'short'})}</span>
+                                    <strong className="consultation-booking-date-btn-num">{d.getDate()}/{d.getMonth()+1}</strong>
                                 </button>
                             )
                         })}
-                        <input type="date" className="cbp-date-picker" min={(() => {
+                        <input type="date" className="consultation-booking-date-picker-input" min={(() => {
                             const today = new Date();
                             const year = today.getFullYear();
                             const month = String(today.getMonth() + 1).padStart(2, '0');
@@ -544,23 +568,27 @@ const ConsultationBookingPage = () => {
                     
                     {/* Time Slots */}
                     {formData.date && (
-                        <div className="cbp-slots-area">
-                            {loading.slots ? <div className="cbp-mini-load"><FaSun className="spin"/> Đang tải lịch...</div> : (
+                        <div className="consultation-booking-slots-area">
+                            {loading.slots ? (
+                                <div className="consultation-booking-loading-slots">
+                                    <FaSun className="consultation-booking-spin"/> Đang tải lịch...
+                                </div>
+                            ) : (
                                 ['morning', 'afternoon', 'evening'].map(pd => (
                                     availableSlots[pd]?.length > 0 && (
-                                        <div key={pd} className="cbp-slot-row">
-                                            <span>
-                                                {pd === 'morning' ? <FaSun/> : pd === 'afternoon' ? <FaCloudSun/> : <FaMoon/>} 
-                                                {pd === 'morning' ? 'Sáng' : pd === 'afternoon' ? 'Chiều' : 'Tối'}
-                                            </span>
-                                            <div className="cbp-slot-grid">
+                                        <div key={pd} className="consultation-booking-slot-section">
+                                            <div className="consultation-booking-slot-section-label">
+                                                {pd === 'morning' ? <FaSun/> : pd === 'afternoon' ? <FaCloudSun/> : <FaMoon/>}
+                                                {pd === 'morning' ? 'Buổi sáng' : pd === 'afternoon' ? 'Buổi chiều' : 'Buổi tối'}
+                                            </div>
+                                            <div className="consultation-booking-slot-grid">
                                                 {availableSlots[pd].map(s => {
                                                     const slotDateTime = new Date(`${formData.date}T${s.time}:00`);
                                                     const isPast = slotDateTime.getTime() <= Date.now();
                                                     const disabled = !s.isAvailable || isPast;
                                                     return (
                                                         <button key={s.time}
-                                                            className={`cbp-slot ${formData.time === s.time ? 'active' : ''} ${disabled ? 'disabled' : ''}`}
+                                                            className={`consultation-booking-slot-btn ${formData.time === s.time ? 'active' : ''} ${disabled ? 'disabled' : ''}`}
                                                             onClick={() => !disabled && setFormData(prev => ({...prev, time: s.time}))}
                                                             disabled={disabled}
                                                         >
@@ -574,46 +602,64 @@ const ConsultationBookingPage = () => {
                                 ))
                             )}
                             {!availableSlots.morning.length && !availableSlots.afternoon.length && !availableSlots.evening.length && 
-                                <div className="cbp-no-slots"><FaExclamationTriangle/> Không có lịch trống ngày này.</div>
+                                <div className="consultation-booking-no-slots">
+                                    <FaExclamationTriangle/> Không có lịch trống ngày này.
+                                </div>
                             }
                         </div>
                     )}
-                    {errors.time && <span className="cbp-err">{errors.time}</span>}
+                    {errors.time && <span className="consultation-booking-error-msg">{errors.time}</span>}
                 </div>
 
                 {/* 6. Triệu chứng */}
-                <div className="cbp-form-group">
-                    <label>Lý do khám / Triệu chứng <span className="req">*</span></label>
+                <div className="consultation-booking-form-group">
+                    <label className="consultation-booking-label">
+                        Lý do khám / Triệu chứng <span className="consultation-booking-required">*</span>
+                    </label>
                     <textarea 
-                        className="cbp-textarea" rows="3" name="chief_complaint"
+                        className="consultation-booking-textarea" rows="3" name="chief_complaint"
                         value={formData.chief_complaint} onChange={handleInputChange}
-                        placeholder="Mô tả các triệu chứng hiện tại..."
+                        placeholder="Mô tả các triệu chứng hiện tại của bạn..."
                     />
-                    {errors.chief_complaint && <span className="cbp-err">{errors.chief_complaint}</span>}
+                    {errors.chief_complaint && <span className="consultation-booking-error-msg">{errors.chief_complaint}</span>}
                 </div>
             </div>
 
             {/* === RIGHT COL: THÔNG TIN KHÁCH HÀNG === */}
-            <div className="cbp-right-col">
-                <h2>Thông tin khách hàng</h2>
+            <div className="consultation-booking-right-col">
+                <h2 className="consultation-booking-section-title">
+                    <FaUser /> Thông tin khách hàng
+                </h2>
                 
-                <div className="cbp-form-group">
-                    <label>Đặt lịch cho</label>
-                    <div className="cbp-radio-group">
-                        <label><input type="radio" name="bookingFor" value="self" checked={formData.bookingFor === 'self'} onChange={handleInputChange} /> Bản thân</label>
-                        <label><input type="radio" name="bookingFor" value="other" checked={formData.bookingFor === 'other'} onChange={handleInputChange} /> Người thân</label>
+                <div className="consultation-booking-form-group">
+                    <label className="consultation-booking-label">Đặt lịch cho</label>
+                    <div className="consultation-booking-for-toggle">
+                        <label className={`consultation-booking-for-option ${formData.bookingFor === 'self' ? 'active' : ''}`}>
+                            <input type="radio" name="bookingFor" value="self" checked={formData.bookingFor === 'self'} onChange={handleInputChange} />
+                            Bản thân
+                        </label>
+                        <label className={`consultation-booking-for-option ${formData.bookingFor === 'other' ? 'active' : ''}`}>
+                            <input type="radio" name="bookingFor" value="other" checked={formData.bookingFor === 'other'} onChange={handleInputChange} />
+                            Người thân
+                        </label>
                     </div>
                 </div>
 
-                <div className="cbp-row">
-                    <div className="cbp-form-group">
-                        <label>Họ và tên <span className="req">*</span></label>
-                        <input className="cbp-input" name="name" value={formData.name} onChange={handleInputChange} />
-                        {errors.name && <span className="cbp-err">{errors.name}</span>}
+                <div className="consultation-booking-row-2col">
+                    <div className="consultation-booking-form-group">
+                        <label className="consultation-booking-label">
+                            Họ và tên <span className="consultation-booking-required">*</span>
+                        </label>
+                        <input 
+                            className={`consultation-booking-input ${errors.name ? 'error' : ''}`}
+                            name="name" value={formData.name} onChange={handleInputChange}
+                            placeholder="Nguyễn Văn A"
+                        />
+                        {errors.name && <span className="consultation-booking-error-msg">{errors.name}</span>}
                     </div>
-                    <div className="cbp-form-group">
-                        <label>Giới tính</label>
-                        <select className="cbp-input" name="gender" value={formData.gender} onChange={handleInputChange}>
+                    <div className="consultation-booking-form-group">
+                        <label className="consultation-booking-label">Giới tính</label>
+                        <select className="consultation-booking-select" name="gender" value={formData.gender} onChange={handleInputChange}>
                             <option value="">-- Chọn --</option>
                             <option value="male">Nam</option>
                             <option value="female">Nữ</option>
@@ -621,59 +667,83 @@ const ConsultationBookingPage = () => {
                     </div>
                 </div>
 
-                <div className="cbp-row">
-                    <div className="cbp-form-group">
-                        <label>Ngày sinh</label>
-                        <input type="date" className="cbp-input" name="dob" value={formData.dob} onChange={handleInputChange} />
+                <div className="consultation-booking-row-2col">
+                    <div className="consultation-booking-form-group">
+                        <label className="consultation-booking-label">Ngày sinh</label>
+                        <input type="date" className="consultation-booking-input" name="dob" value={formData.dob} onChange={handleInputChange} />
                     </div>
-                    <div className="cbp-form-group">
-                        <label>SĐT <span className="req">*</span></label>
-                        <input className="cbp-input" name="phone" value={formData.phone} onChange={handleInputChange} />
-                        {errors.phone && <span className="cbp-err">{errors.phone}</span>}
+                    <div className="consultation-booking-form-group">
+                        <label className="consultation-booking-label">
+                            SĐT <span className="consultation-booking-required">*</span>
+                        </label>
+                        <input 
+                            className={`consultation-booking-input ${errors.phone ? 'error' : ''}`}
+                            name="phone" value={formData.phone} onChange={handleInputChange}
+                            placeholder="0900 000 000"
+                        />
+                        {errors.phone && <span className="consultation-booking-error-msg">{errors.phone}</span>}
                     </div>
                 </div>
 
-                <div className="cbp-form-group">
-                    <label>Email (Nhận kết quả)</label>
-                    <input className="cbp-input" name="email" value={formData.email} onChange={handleInputChange} />
+                <div className="consultation-booking-form-group">
+                    <label className="consultation-booking-label">Email (Nhận kết quả)</label>
+                    <input 
+                        className="consultation-booking-input" name="email" 
+                        value={formData.email} onChange={handleInputChange}
+                        placeholder="example@email.com"
+                    />
                 </div>
 
-                <div className="cbp-form-group">
-                    <label>Tệp đính kèm (Hình ảnh/KQ XN)</label>
-                    <label className="cbp-file-btn">
-                        <FaPaperclip /> Chọn file
+                <div className="consultation-booking-form-group">
+                    <label className="consultation-booking-label">Tệp đính kèm (Hình ảnh / KQ Xét nghiệm)</label>
+                    <label className="consultation-booking-file-btn">
+                        <FaPaperclip /> Chọn file đính kèm
                         <input type="file" hidden multiple />
                     </label>
                 </div>
 
-                <div className="cbp-policy">
+                <div className="consultation-booking-policy-row">
                     <input type="checkbox" defaultChecked /> 
-                    <span>Tôi đồng ý với <a href="#">chính sách bảo mật</a>.</span>
+                    <span className="consultation-booking-policy-text">
+                        Tôi đồng ý với <a href="#" className="consultation-booking-policy-link">chính sách bảo mật</a> và <a href="#" className="consultation-booking-policy-link">điều khoản sử dụng</a> của hệ thống.
+                    </span>
                 </div>
 
-                <button className="cbp-submit-btn" onClick={handlePreSubmit} disabled={loading.submit}>
-                    {loading.submit ? 'Đang xử lý...' : 'GỬI THÔNG TIN'} <FaCheckCircle/>
+                <button className="consultation-booking-submit-btn" onClick={handlePreSubmit} disabled={loading.submit}>
+                    {loading.submit ? 'Đang xử lý...' : 'Xác nhận đặt lịch'} <FaCheckCircle/>
                 </button>
             </div>
         </div>
 
         {/* MODAL CONFIRM */}
         {showConfirmModal && (
-            <div className="cbp-modal-overlay">
-                <div className="cbp-modal">
-                    <div className="cbp-modal-header">
-                        <h3>Xác nhận thông tin</h3>
-                        <button onClick={() => setShowConfirmModal(false)}><FaTimes/></button>
+            <div className="consultation-booking-modal-overlay">
+                <div className="consultation-booking-modal">
+                    <div className="consultation-booking-modal-header">
+                        <h3><FaCheckCircle style={{color:'#3aaa6f'}}/> Xác nhận thông tin</h3>
+                        <button className="consultation-booking-modal-close-btn" onClick={() => setShowConfirmModal(false)}><FaTimes/></button>
                     </div>
-                    <div className="cbp-modal-body">
-                        <div className="cbp-info-row"><span>Bác sĩ:</span> <strong>{selectedDoctor?.full_name}</strong></div>
-                        <div className="cbp-info-row"><span>Gói khám:</span> <strong>{allPackages.find(p=>p.id===formData.consultation_pricing_id)?.package_name}</strong></div>
-                        <div className="cbp-info-row"><span>Thời gian:</span> <strong>{formData.time} - {formData.date}</strong></div>
-                        <div className="cbp-info-row total"><span>Tổng tiền:</span> <strong>{formatCurrency(allPackages.find(p=>p.id===formData.consultation_pricing_id)?.price)}</strong></div>
+                    <div className="consultation-booking-modal-body">
+                        <div className="consultation-booking-confirm-row">
+                            <span>Bác sĩ</span>
+                            <strong>{selectedDoctor?.full_name}</strong>
+                        </div>
+                        <div className="consultation-booking-confirm-row">
+                            <span>Gói khám</span>
+                            <strong>{allPackages.find(p=>p.id===formData.consultation_pricing_id)?.package_name}</strong>
+                        </div>
+                        <div className="consultation-booking-confirm-row">
+                            <span>Thời gian</span>
+                            <strong>{formData.time} — {formData.date}</strong>
+                        </div>
+                        <div className="consultation-booking-confirm-total">
+                            <span>Tổng thanh toán</span>
+                            <strong>{formatCurrency(allPackages.find(p=>p.id===formData.consultation_pricing_id)?.price)}</strong>
+                        </div>
                     </div>
-                    <div className="cbp-modal-footer">
-                        <button className="cbp-btn-sec" onClick={() => setShowConfirmModal(false)}>Hủy</button>
-                        <button className="cbp-btn-pri" onClick={() => setShowPaymentModal(true)}>Thanh toán</button>
+                    <div className="consultation-booking-modal-footer">
+                        <button className="consultation-booking-btn-secondary" onClick={() => setShowConfirmModal(false)}>Hủy</button>
+                        <button className="consultation-booking-btn-primary" onClick={() => setShowPaymentModal(true)}>Chọn thanh toán</button>
                     </div>
                 </div>
             </div>
@@ -681,15 +751,21 @@ const ConsultationBookingPage = () => {
 
         {/* MODAL PAYMENT */}
         {showPaymentModal && (
-            <div className="cbp-modal-overlay">
-                <div className="cbp-modal">
-                    <div className="cbp-modal-header"><h3>Chọn phương thức thanh toán</h3></div>
-                    <div className="cbp-modal-body">
-                        <button className="cbp-pay-item" onClick={() => handleFinalSubmit('vnpay')}><FaCreditCard/> VNPay / ATM</button>
-                        <button className="cbp-pay-item" onClick={() => handleFinalSubmit('momo')}><FaWallet/> Ví MoMo</button>
+            <div className="consultation-booking-modal-overlay">
+                <div className="consultation-booking-modal">
+                    <div className="consultation-booking-modal-header">
+                        <h3><FaMoneyBillWave style={{color:'#3aaa6f'}}/> Chọn phương thức thanh toán</h3>
                     </div>
-                    <div className="cbp-modal-footer">
-                        <button className="cbp-btn-sec full" onClick={() => setShowPaymentModal(false)}>Quay lại</button>
+                    <div className="consultation-booking-modal-body">
+                        <button className="consultation-booking-payment-item" onClick={() => handleFinalSubmit('vnpay')}>
+                            <FaCreditCard/> VNPay / Thẻ ATM
+                        </button>
+                        <button className="consultation-booking-payment-item" onClick={() => handleFinalSubmit('momo')}>
+                            <FaWallet/> Ví MoMo
+                        </button>
+                    </div>
+                    <div className="consultation-booking-modal-footer">
+                        <button className="consultation-booking-btn-secondary full" onClick={() => setShowPaymentModal(false)}>Quay lại</button>
                     </div>
                 </div>
             </div>
@@ -697,52 +773,51 @@ const ConsultationBookingPage = () => {
 
         {/* MODAL WARNING */}
         {warningModal.isOpen && (
-            <div className="cbp-modal-overlay">
-                <div className={`cbp-modal warning ${warningModal.type || ''}`}>
-                    <div className={`cbp-modal-header warning ${warningModal.type || ''}`}>
+            <div className="consultation-booking-modal-overlay">
+                <div className={`consultation-booking-modal ${warningModal.type || ''}`}>
+                    <div className={`consultation-booking-modal-header ${warningModal.type || ''}`}>
                         <h3>
                             {warningModal.type === 'success' ? <FaCheckCircle/> : <FaExclamationTriangle/>}
                             {' '}{warningModal.title}
                         </h3>
                     </div>
-                    <div className="cbp-modal-body">
-                        <p>{warningModal.message}</p>
-                        {warningModal.details && <small>{warningModal.details}</small>}
+                    <div className="consultation-booking-modal-body">
+                        <p className="consultation-booking-modal-message">{warningModal.message}</p>
+                        {warningModal.details && <small className="consultation-booking-modal-details">{warningModal.details}</small>}
                     </div>
-                    <div className="cbp-modal-footer">
+                    <div className="consultation-booking-modal-footer">
                         {warningModal.onConfirm ? (
-                            // Custom callback for success case
-                            <button className="cbp-btn-pri full" onClick={() => {
+                            <button className="consultation-booking-btn-primary full" onClick={() => {
                                 setWarningModal({isOpen:false});
                                 warningModal.onConfirm();
                             }}>OK</button>
                         ) : warningModal.redirectBack ? (
-                            // If redirectBack is set, show a single button to go back to previous page
-                            <button className="cbp-btn-pri full" onClick={() => { 
+                            <button className="consultation-booking-btn-primary full" onClick={() => { 
                                 setWarningModal({isOpen:false}); 
                                 navigate(-1); 
                             }}>Về trang dịch vụ</button>
                         ) : warningModal.type === 'warning' || warningModal.type === 'danger' ? (
-                            // Error/warning with only dismiss button
-                            <button className="cbp-btn-pri full" onClick={() => setWarningModal({isOpen:false})}>Đóng</button>
+                            <button className="consultation-booking-btn-primary full" onClick={() => setWarningModal({isOpen:false})}>Đóng</button>
                         ) : (
-                            // Time warning with cancel/continue
                             <>
-                                <button className="cbp-btn-sec" onClick={() => setWarningModal({isOpen:false})}>Hủy</button>
-                                <button className="cbp-btn-danger" onClick={() => { 
+                                <button className="consultation-booking-btn-secondary" onClick={() => setWarningModal({isOpen:false})}>Hủy</button>
+                                <button className="consultation-booking-btn-danger" onClick={() => { 
                                     setWarningModal({isOpen:false}); 
                                     setShowConfirmModal(true); 
                                 }}>Tiếp tục</button>
                             </>
                         )}
                     </div>
-                </div>
-            </div>
-        )}
+                 </div>
+             </div>
+         )}
 
-      </div>
+    </div>{/* end card */}
+
+     </div>
     </div>
-  );
-};
+    );
+
+}; 
 
 export default ConsultationBookingPage;

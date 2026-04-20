@@ -40,7 +40,16 @@ const MedicalRecordFormPage = () => {
     symptoms: '',
     treatment_plan: '',
     advice: '',
-    follow_up_date: ''
+    follow_up_date: '',
+    clinical_note: '', // Thêm ghi chú lâm sàng
+    vitals: {          // Thêm các chỉ số sinh tồn
+      blood_pressure: '',
+      pulse: '',
+      temperature: '',
+      weight: '',
+      height: '',
+      respiratory_rate: ''
+    }
   });
 
   // 2. Đơn thuốc
@@ -97,7 +106,12 @@ const MedicalRecordFormPage = () => {
             symptoms: record.symptoms || '',
             treatment_plan: record.treatment_plan || '',
             advice: record.advice || '',
-            follow_up_date: record.follow_up_date || ''
+            follow_up_date: record.follow_up_date || '',
+            clinical_note: record.clinical_note || '',
+            vitals: record.vitals_json || {
+              blood_pressure: '', pulse: '', temperature: '', 
+              weight: '', height: '', respiratory_rate: ''
+            }
           });
           setPrescriptionList(record.prescription_json || [{ name: '', dosage: '', quantity: '', instructions: '' }]);
           setKeptTestImages(record.test_images_json || []);
@@ -119,7 +133,17 @@ const MedicalRecordFormPage = () => {
   // === Xử lý Form (Text) ===
   const handleFormChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    
+    // Xử lý riêng cho object vitals
+    if (name.startsWith('vitals.')) {
+      const vitalKey = name.split('.')[1];
+      setFormData(prev => ({
+        ...prev,
+        vitals: { ...prev.vitals, [vitalKey]: value }
+      }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
   };
 
   // === Xử lý Đơn thuốc ===
@@ -212,15 +236,21 @@ const MedicalRecordFormPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Validation
-    if (!formData.diagnosis.trim()) {
-      toast.error('Chẩn đoán là trường bắt buộc.');
+    // Check quyền nhân viên lâm sàng (Chỉ lưu sinh hiệu, không cần chẩn đoán)
+    const isClinicalStaff = user?.role === 'staff' && (user?.department === 'clinical' || user?.staff?.department === 'clinical');
+
+    // Validation: Nếu là bác sĩ thì bắt buộc có chẩn đoán. Staff thì không cần.
+    if (!isClinicalStaff && !formData.diagnosis.trim()) {
+      toast.error('Chẩn đoán là trường bắt buộc đối với Bác sĩ.');
       return;
     }
 
     try {
       setSubmitting(true);
       const submissionData = new FormData();
+      
+      // Định tuyến cờ để Backend biết lưu dạng "nháp" hay "hoàn thành"
+      submissionData.append('is_draft', isClinicalStaff ? 'true' : 'false');
 
       // 1. Thêm appointment_id (BẮT BUỘC)
       submissionData.append('appointment_id', appointment.id);
@@ -343,6 +373,43 @@ const MedicalRecordFormPage = () => {
           
           {/* Cột trái (Form chính) */}
           <div className="medical-record-form-page-left-col">
+
+            {/* 0. Chỉ số sinh tồn (Dành cho Điều dưỡng / Vận hành lâm sàng) */}
+            <div className="medical-record-form-page-card" style={{ backgroundColor: '#fff5f8', borderColor: '#ffb6c1' }}>
+              <h2 className="medical-record-form-page-card-title" style={{ color: '#d81b60' }}>
+                <FaNotesMedical /> Chỉ số sinh tồn (Sinh hiệu)
+              </h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '15px' }}>
+                <div className="medical-record-form-page-form-group">
+                  <label>Huyết áp (mmHg)</label>
+                  <input type="text" name="vitals.blood_pressure" className="medical-record-form-page-input" value={formData.vitals.blood_pressure} onChange={handleFormChange} placeholder="Ví dụ: 120/80" />
+                </div>
+                <div className="medical-record-form-page-form-group">
+                  <label>Mạch (l/p)</label>
+                  <input type="number" name="vitals.pulse" className="medical-record-form-page-input" value={formData.vitals.pulse} onChange={handleFormChange} />
+                </div>
+                <div className="medical-record-form-page-form-group">
+                  <label>Nhiệt độ (°C)</label>
+                  <input type="number" step="0.1" name="vitals.temperature" className="medical-record-form-page-input" value={formData.vitals.temperature} onChange={handleFormChange} />
+                </div>
+                <div className="medical-record-form-page-form-group">
+                  <label>Cân nặng (kg)</label>
+                  <input type="number" step="0.1" name="vitals.weight" className="medical-record-form-page-input" value={formData.vitals.weight} onChange={handleFormChange} />
+                </div>
+                <div className="medical-record-form-page-form-group">
+                  <label>Chiều cao (cm)</label>
+                  <input type="number" name="vitals.height" className="medical-record-form-page-input" value={formData.vitals.height} onChange={handleFormChange} />
+                </div>
+                <div className="medical-record-form-page-form-group">
+                  <label>Nhịp thở (l/p)</label>
+                  <input type="number" name="vitals.respiratory_rate" className="medical-record-form-page-input" value={formData.vitals.respiratory_rate} onChange={handleFormChange} />
+                </div>
+                <div className="medical-record-form-page-form-group full-span">
+                  <label>Ghi chú lâm sàng ban đầu</label>
+                  <textarea name="clinical_note" className="medical-record-form-page-textarea" rows="2" value={formData.clinical_note} onChange={handleFormChange} placeholder="Triệu chứng hiện tại, lý do khám..." />
+                </div>
+              </div>
+            </div>
             
             {/* 1. Kết quả khám */}
             <div className="medical-record-form-page-card">

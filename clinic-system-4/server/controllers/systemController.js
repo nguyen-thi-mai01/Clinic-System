@@ -49,6 +49,97 @@ function getDefaultSettings(page) {
         contact: {}
       }
     },
+    'contact': {
+      hero: {
+        title: 'Liên hệ với chúng tôi',
+        subtitle: 'Chúng tôi luôn sẵn sàng lắng nghe và hỗ trợ bạn 24/7',
+        background_image: '',
+        banner_images: [],
+        banner_color: '',
+        banner_interval: 4000
+      },
+      info_cards: [
+        {
+          icon: 'FaPhone',
+          title: 'Điện thoại',
+          details: ['Hotline: 1900 1234', 'Cấp cứu: 115'],
+          color: '#10b981'
+        },
+        {
+          icon: 'FaEnvelope',
+          title: 'Email',
+          details: ['contact@clinicsystem.vn', 'support@clinicsystem.vn'],
+          color: '#3b82f6'
+        },
+        {
+          icon: 'FaMapMarkerAlt',
+          title: 'Địa chỉ',
+          details: ['123 Nguyễn Huệ, Q.1, TP.HCM', 'Thứ 2 - Thứ 7: 7:00 - 20:00'],
+          color: '#f59e0b'
+        },
+        {
+          icon: 'FaClock',
+          title: 'Giờ làm việc',
+          details: ['T2-T7: 7:00 - 20:00', 'CN: 8:00 - 17:00'],
+          color: '#8b5cf6'
+        }
+      ],
+      branches: [
+        {
+          name: 'Cơ sở chính - Quận 1',
+          address: '123 Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP.HCM',
+          phone: '(028) 3822 1234',
+          hours: 'T2-T7: 7:00-20:00 | CN: 8:00-17:00',
+          map_embed: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.4827!2d106.7!3d10.77!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTDCsDQ2JzEyLjAiTiAxMDbCsDQyJzAwLjAiRQ!5e0!3m2!1svi!2s!4v1',
+          lat: 10.7769,
+          lng: 106.7009,
+          is_main: true
+        }
+      ],
+      departments: [
+        { name: 'Khoa Nội', phone: '(028) 3822 1235' },
+        { name: 'Khoa Ngoại', phone: '(028) 3822 1236' },
+        { name: 'Khoa Nhi', phone: '(028) 3822 1237' },
+        { name: 'Khoa Sản', phone: '(028) 3822 1238' }
+      ],
+      faqs: [
+        {
+          question: 'Làm thế nào để đặt lịch khám?',
+          answer: 'Bạn có thể đặt lịch khám qua website, ứng dụng di động hoặc gọi hotline 1900 1234.'
+        },
+        {
+          question: 'Phòng khám có hỗ trợ bảo hiểm y tế không?',
+          answer: 'Có, chúng tôi chấp nhận tất cả các loại bảo hiểm y tế hợp lệ theo quy định của nhà nước.'
+        },
+        {
+          question: 'Kết quả xét nghiệm có thể xem online không?',
+          answer: 'Có, sau khi hoàn thành xét nghiệm, kết quả sẽ được cập nhật lên hồ sơ y tế điện tử của bạn trong vòng 2-4 giờ.'
+        }
+      ],
+      map_embed: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.4827!2d106.7!3d10.77!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1',
+      directions: [
+        '🚇 Gần ga metro Bến Thành (300m đi bộ)',
+        '🚌 Các tuyến bus: 03, 14, 36, 93',
+        '🚗 Có bãi đỗ xe miễn phí 2 giờ đầu',
+        '🛺 Grab/Be đến địa chỉ: 123 Nguyễn Huệ, Q.1'
+      ],
+      social_links: {
+        facebook: 'https://facebook.com/clinicsystem',
+        instagram: 'https://instagram.com/clinicsystem',
+        youtube: 'https://youtube.com/clinicsystem',
+        zalo: ''
+      },
+      ratings: {
+        overall: 4.8,
+        total_reviews: 1250,
+        breakdown: [
+          { label: 'Đội ngũ y tế', score: 4.9 },
+          { label: 'Cơ sở vật chất', score: 4.7 },
+          { label: 'Thời gian chờ', score: 4.6 },
+          { label: 'Giá cả', score: 4.8 }
+        ]
+      }
+    },
     'home': {
       bannerSlides: [
         {
@@ -342,7 +433,10 @@ exports.updateSettings = async (req, res) => {
         if (hasChanged(oldValue.quality, newValue.quality)) {
           changedFields.push(`Cam kết chất lượng (${newValue.quality?.length || 0} items)`);
         }
-      } else if (page === 'contact') {
+     } else if (page === 'contact') {
+        if (hasChanged(oldValue.hero, newValue.hero)) {
+          changedFields.push('Hero / Banner');
+        }
         if (hasChanged(oldValue.info_cards, newValue.info_cards)) {
           changedFields.push(`Thẻ thông tin (${newValue.info_cards?.length || 0} items)`);
         }
@@ -354,6 +448,12 @@ exports.updateSettings = async (req, res) => {
         }
         if (hasChanged(oldValue.directions, newValue.directions)) {
           changedFields.push('Hướng dẫn đi lại');
+        }
+        if (hasChanged(oldValue.branches, newValue.branches)) {
+          changedFields.push(`Chi nhánh (${newValue.branches?.length || 0} items)`);
+        }
+        if (hasChanged(oldValue.social_links, newValue.social_links)) {
+          changedFields.push('Mạng xã hội');
         }
       } else if (page === 'privacy') {
         if (hasChanged(oldValue.hero, newValue.hero)) {
