@@ -118,7 +118,11 @@ module.exports = (sequelize) => {
 
   GroupPost.associate = (models) => {
     GroupPost.belongsTo(models.CommunityGroup, { foreignKey: 'group_id', as: 'group' });
+    
+    // Đặt tên 'author' cho người viết bài
     GroupPost.belongsTo(models.User, { foreignKey: 'author_id', as: 'author' });
+    
+    // Đặt tên 'approver' cho người duyệt bài
     GroupPost.belongsTo(models.User, { foreignKey: 'approved_by', as: 'approver' });
   };
 

@@ -25,26 +25,18 @@ const StaffAssignmentModal = ({ staffId, staffName, onClose, onSuccess }) => {
   // Định nghĩa các mẫu quyền cho từng vai trò tài chính
   // --- BẮT ĐẦU SỬA: ĐỊNH NGHĨA QUYỀN CHUẨN ---
   const FINANCE_ROLE_PERMISSIONS = {
-    cashier: { // Nhân viên Thu ngân
-      payments: ['view', 'verify'], // 'verify' để xác nhận tiền đã về
-      appointments: ['view'], // Xem lịch để đối chiếu
-      medical_records: ['view'], // Xem đơn thuốc để thu tiền
-      consultations: ['view'],
-      services: ['view'],
-      consultation_pricing: ['view']
+    cashier: { // Thu ngân
+      payments: ['view', 'verify'] // Đối soát giao dịch
     },
-    accountant: { // Kế toán Tổng hợp
-      payments: ['view', 'verify', 'approve', 'refund'], // Duyệt thanh toán và hoàn tiền
-      invoices: ['view', 'create', 'export'], // Quản lý hóa đơn (nếu có module invoices)
-      system_settings: ['view'],
-      reports: ['view', 'export'], // Xem báo cáo
-      consultation_pricing: ['view']
+    accountant: { // Kế toán
+      payments: ['view', 'verify', 'approve', 'refund', 'config_refund'], 
+      refund_requests: ['view', 'approve', 'reject'], 
+      statistics: ['view', 'revenue', 'export'] // Thêm export vào đây, bỏ dòng reports
     },
-    manager: { // Quản lý Dịch vụ & Giá (Pricing Manager)
-      consultation_pricing: ['create', 'edit', 'delete', 'set_price', 'hide'], // Quản lý giá
-      payments: ['view', 'approve', 'refund'],
-      services: ['view'], // Chỉ xem dịch vụ, không sửa nội dung y tế
-      system_settings: ['view']
+    manager: { // Trưởng phòng Tài chính
+      payments: ['view', 'verify', 'approve', 'refund', 'config_refund'], 
+      refund_requests: ['view', 'approve', 'reject'], 
+      statistics: ['view', 'revenue', 'export'] // Thêm export vào đây, bỏ dòng reports
     }
   };
 
@@ -208,7 +200,7 @@ const StaffAssignmentModal = ({ staffId, staffName, onClose, onSuccess }) => {
                         <div>
                           <strong style={{fontSize: '14px', color: '#333'}}>Nhân viên Thu ngân (Cashier)</strong>
                           <div style={{fontSize: '12px', color: '#666', marginTop: '2px'}}>
-                            Quyền: Thu tiền tại quầy, Xem lịch hẹn, Xem đơn thuốc.
+                            Quyền: Đối soát giao dịch.
                           </div>
                         </div>
                       </label>
@@ -226,7 +218,7 @@ const StaffAssignmentModal = ({ staffId, staffName, onClose, onSuccess }) => {
                         <div>
                           <strong style={{fontSize: '14px', color: '#333'}}>Kế toán Tổng hợp (Accountant)</strong>
                           <div style={{fontSize: '12px', color: '#666', marginTop: '2px'}}>
-                            Quyền: Duyệt chi, Hoàn tiền, Xem báo cáo doanh thu, Cấu hình ví.
+                            Quyền: Đối soát, Xử lý hoàn tiền, Xem báo cáo thống kê.
                           </div>
                         </div>
                       </label>
@@ -242,9 +234,9 @@ const StaffAssignmentModal = ({ staffId, staffName, onClose, onSuccess }) => {
                           style={{width: '18px', height: '18px', accentColor: '#2e7d32', cursor: 'pointer'}}
                         /> 
                         <div>
-                          <strong style={{fontSize: '14px', color: '#333'}}>Quản lý Dịch vụ & Giá (Pricing Manager)</strong>
+                          <strong style={{fontSize: '14px', color: '#333'}}>Trưởng phòng Tài chính (Manager)</strong>
                           <div style={{fontSize: '12px', color: '#666', marginTop: '2px'}}>
-                            Quyền: Tạo/Sửa giá dịch vụ, Quản lý danh mục, Ẩn/Hiện gói khám.
+                            Quyền: Đối soát, Hoàn tiền, Báo cáo thống kê, Cấu hình hoàn tiền & tài khoản.
                           </div>
                         </div>
                       </label>

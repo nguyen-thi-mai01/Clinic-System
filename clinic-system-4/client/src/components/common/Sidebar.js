@@ -553,14 +553,20 @@ const Sidebar = ({ onToggle }) => {
                   {(item.id === 'manage_finance' || item.id === 'admin_finance') && canAccessModule('payments') && (
                     <MenuDropdown icon={FaMoneyBillWave} label={item.label} isOpen={isPaymentMenuOpen} onToggle={() => setPaymentMenuOpen(!isPaymentMenuOpen)}>
                       {/* --- BẮT ĐẦU ĐOẠN THÊM MỚI --- */}
-                      <Link to="/quay-tiep-don" className={`sidebar-submenu-link ${location.pathname === '/quay-tiep-don' ? 'sidebar-active' : ''}`}>
-                          <span className="sidebar-submenu-dot">•</span> Quầy Tiếp Đón (POS)
-                      </Link>
+                      {/* Chỉ hiển thị Quầy Tiếp Đón nếu user có quyền 'pos' */}
+                      {hasPermission('payments', 'pos') && (
+                        <Link to="/quay-tiep-don" className={`sidebar-submenu-link ${location.pathname === '/quay-tiep-don' ? 'sidebar-active' : ''}`}>
+                            <span className="sidebar-submenu-dot">•</span> Quầy Tiếp Đón (POS)
+                        </Link>
+                      )}
                       {/* --- KẾT THÚC ĐOẠN THÊM MỚI --- */}
                       <Link to="/quan-ly-thanh-toan/giao-dich" className={`sidebar-submenu-link ${location.pathname === '/quan-ly-thanh-toan/giao-dich' ? 'sidebar-active' : ''}`}><span className="sidebar-submenu-dot">•</span> Giao dịch & Đối soát</Link>
                       <Link to="/quan-ly-thanh-toan/hoan-tien" className={`sidebar-submenu-link ${location.pathname === '/quan-ly-thanh-toan/hoan-tien' ? 'sidebar-active' : ''}`}><span className="sidebar-submenu-dot">•</span> Danh sách Hoàn tiền</Link>
                       <Link to="/quan-ly-thanh-toan/chinh-sach" className={`sidebar-submenu-link ${location.pathname === '/quan-ly-thanh-toan/chinh-sach' ? 'sidebar-active' : ''}`}><span className="sidebar-submenu-dot">•</span> Cấu hình Hoàn tiền</Link>
-                      <Link to="/quan-ly-thanh-toan/cau-hinh" className={`sidebar-submenu-link ${location.pathname === '/quan-ly-thanh-toan/cau-hinh' ? 'sidebar-active' : ''}`}><span className="sidebar-submenu-dot">•</span> Cấu hình Tài khoản</Link>
+                      {/* CHỈ ADMIN MỚI THẤY MENU CẤU HÌNH TÀI KHOẢN */}
+                      {isAdmin && (
+                        <Link to="/quan-ly-thanh-toan/cau-hinh" className={`sidebar-submenu-link ${location.pathname === '/quan-ly-thanh-toan/cau-hinh' ? 'sidebar-active' : ''}`}><span className="sidebar-submenu-dot">•</span> Cấu hình Tài khoản</Link>
+                      )}
                     </MenuDropdown>
                   )}
 

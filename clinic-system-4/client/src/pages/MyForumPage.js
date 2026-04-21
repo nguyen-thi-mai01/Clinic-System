@@ -167,7 +167,7 @@ const MyForumPage = () => {
                 {activeTab === 'saved' && 'Các bài viết bạn quan tâm sẽ xuất hiện tại đây.'}
               </p>
               {activeTab === 'my-questions' && (
-                <button className="MyForum-btn-primary" onClick={() => navigate('/dien-dan-suc-khoe')}>
+                <button className="MyForum-btn-primary" onClick={() => navigate('/dien-dan', { state: { openAskModal: true } })}>
                   Tạo câu hỏi mới
                 </button>
               )}

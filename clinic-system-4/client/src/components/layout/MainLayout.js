@@ -24,7 +24,7 @@ const MainLayout = ({ children }) => {
   '/quan-ly-thanh-toan/giao-dich', '/quan-ly-thanh-toan/hoan-tien', '/quan-ly-thanh-toan/chinh-sach',
   '/quan-ly-thanh-toan/cau-hinh',
   '/lich-tu-van-cua-toi','/danh-sach-ho-so',
-   '/quay-tiep-don', '/quan-ly-su-kien', '/quan-ly-khuyen-mai', '/khuyen-mai', '/san-qua','/quan-ly-kho-thuoc','/ho-so-benh-an',
+   '/quay-tiep-don', '/quan-ly-su-kien', '/quan-ly-khuyen-mai', '/khuyen-mai', '/san-qua','/quan-ly-kho-thuoc','/ho-so-benh-an', '/quan-ly-nhom-cong-dong'
 
 ];
 

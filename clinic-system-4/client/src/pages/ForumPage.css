@@ -1411,6 +1411,105 @@
 }
 
 /* ============================================================ */
+/* ✅ TABS CHÍNH */
+/* ============================================================ */
+.forum-main-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 0 0;
+  border-bottom: 2px solid #e2efe7;
+  margin: 0 auto 24px;
+  width: min(1120px, 94vw);
+  flex-wrap: wrap;
+}
+.forum-main-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 22px;
+  border: none;
+  background: transparent;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+  color: #5a6d63;
+  transition: all .2s;
+  margin-bottom: -2px;
+}
+.forum-main-tab:hover { color: #2fbf71; background: #f0fff4; border-radius: 6px 6px 0 0; }
+.forum-main-tab.active { color: #2fbf71; border-bottom-color: #2fbf71; font-weight: 700; }
+
+/* ============================================================ */
+/* ✅ COMMUNITY TAB */
+/* ============================================================ */
+.forum-community-tab { padding: 0 0 48px; }
+.forum-community-toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.forum-community-search {
+  flex: 1;
+  min-width: 200px;
+  padding: 11px 16px;
+  border: 1px solid #c5e6d6;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  background: #fff;
+}
+.forum-community-search:focus { outline: none; border-color: #2fbf71; }
+.forum-community-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.forum-community-filter-btn {
+  padding: 9px 16px;
+  border: 1.5px solid #c5e6d6;
+  border-radius: 20px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all .2s;
+}
+.forum-community-filter-btn.active,
+.forum-community-filter-btn:hover { border-color: #2fbf71; color: #2fbf71; background: #f0fff4; }
+
+/* GROUP GRID */
+.forum-groups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+}
+.forum-group-card {
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #e2efe7;
+  transition: box-shadow .2s, transform .2s;
+}
+.forum-group-card:hover { box-shadow: 0 8px 24px rgba(47,191,113,.15); transform: translateY(-2px); }
+.forum-group-cover {
+  height: 90px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 8px;
+}
+.forum-group-icon { font-size: 32px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.3)); }
+.forum-group-official {
+  position: absolute; top: 8px; right: 8px;
+  background: #2fbf71; color: #fff;
+  font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: 600;
+}
+.forum-group-body { padding: 14px; }
+.forum-group-body h4 { font-size: 15px; font-weight: 700; margin: 0 0 6px; color: #1a3c2a; }
+.forum-group-body p { font-size: 12px; color: #666; margin: 0 0 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.forum-group-meta { display: flex; gap: 10px; font-size: 11px; color: #888; margin-bottom: 10px; flex-wrap: wrap; }
+.forum-group-actions { display: flex; gap: 8px; align-items: center; }
+.forum-group-joined { font-size: 12px; color: #2fbf71; font-weight: 600; }
+
+/* ============================================================ */
 /* ✅ REPORT MODAL SPECIFIC STYLES */
 /* ============================================================ */
 .form-label--info {

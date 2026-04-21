@@ -46,9 +46,8 @@ router.get('/config', authorize('admin', 'patient', 'doctor', 'staff'), paymentC
 
 // --- Admin/Staff Routes - YÊU CẦU QUYỀN CHI TIẾT ---
 
-// 🔐 CẬP NHẬT CẤU HÌNH THANH TOÁN - Chỉ Admin hoặc Staff có quyền 'payments:approve'
-router.put('/config', authMiddleware, roleMiddleware('payments:approve'), paymentController.updatePaymentConfig);
-
+// 🔐 CẬP NHẬT CẤU HÌNH THANH TOÁN - CHỈ ADMIN MỚI CÓ QUYỀN
+router.put('/config', authorize('admin'), paymentController.updatePaymentConfig);
 // 👁️ XEM TẤT CẢ THANH TOÁN - Yêu cầu quyền 'payments:view'
 // Staff Finance có quyền này, Staff Content/Clinical KHÔNG có
 router.get('/all', authMiddleware, roleMiddleware('payments:view'), paymentController.getAllPayments);
@@ -71,13 +70,14 @@ router.put('/:id/verify-manual', authMiddleware, roleMiddleware('payments:verify
 // 📊 THỐNG KÊ DOANH THU - Yêu cầu quyền 'payments:view'
 // Staff Finance và Admin xem được báo cáo doanh thu
 router.get('/statistics/revenue', authMiddleware, roleMiddleware('payments:view'), paymentController.getRevenueStatistics);
-// 💰 DANH SÁCH YÊU CẦU HOÀN TIỀN - Yêu cầu quyền 'payments:refund'
+// 💰 DANH SÁCH YÊU CẦU HOÀN TIỀN - Yêu cầu quyền 'refund_requests:view'
 // Chỉ Staff Finance có quyền xử lý hoàn tiền
-router.get('/refunds', authMiddleware, roleMiddleware('payments:refund'), paymentController.getRefundRequests);
+router.get('/refunds', authMiddleware, roleMiddleware('refund_requests:view'), paymentController.getRefundRequests);
 // --- KẾT THÚC ĐOẠN THÊM MỚI ---
 // Thêm vào paymentRoutes.js
 router.put('/refunds/:id/process', 
-  authorize('admin', 'staff'), 
+  authMiddleware,
+  roleMiddleware('refund_requests:approve'), 
   // uploadMiddleware, // Thêm middleware upload file của bạn vào đây nếu cần
   paymentController.processRefundRequest
 );

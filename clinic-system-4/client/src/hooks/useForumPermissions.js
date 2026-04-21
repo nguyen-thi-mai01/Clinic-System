@@ -73,14 +73,18 @@ export const useForumPermissions = () => {
         };
       }
 
-      const permsArray = Array.isArray(forumPerms) ? forumPerms : [];
+            const permsArray = Array.isArray(forumPerms) ? forumPerms : [];
 
       return {
         canCreateTopic: permsArray.includes('create_topic'),
         canEditTopic: permsArray.includes('edit_topic'),
-        canToggleTopic: permsArray.includes('toggle_topic'),
+        canToggleTopic: permsArray.includes('hide_topic'),     // Ẩn topic
         canDeleteTopic: permsArray.includes('delete_topic'),
-        canModerateQuestions: permsArray.includes('moderate_questions'),
+        // CSKH chỉ cần 3 quyền này cho câu hỏi
+        canModerateQuestions: 
+          permsArray.includes('approve_question') ||
+          permsArray.includes('hide_question') ||
+          permsArray.includes('delete_question'),
         hasAnyPermission: permsArray.length > 0,
         forumPermissions: permsArray
       };

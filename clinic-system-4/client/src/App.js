@@ -39,7 +39,7 @@ import ArticleOrCategoryPage from './pages/ArticleOrCategoryPage';
 import SavedArticlesPage from './pages/SavedArticlesPage';
 import CategoryArticlesPage from './pages/CategoryArticlesPage';
 import ArticleReviewPage from './pages/ArticleReviewPage';
-import HealthForumPage from './pages/HealthForumPage';
+
 import ForumPage from './pages/ForumPage';
 import QuestionDetailPage from './pages/QuestionDetailPage';
 import MyForumPage from './pages/MyForumPage'; // ✅ Thêm MyForumPage
@@ -251,8 +251,11 @@ function App() {
             <Route path="/danh-muc/:slug" element={<CategoryArticlesPage />} />
             
             {/* ĐÃ THAY FORUM PAGE CŨ BẰNG HEALTH FORUM PAGE MỚI */}
-            <Route path="/dien-dan-suc-khoe" element={<HealthForumPage />} />
-            <Route path="/health-forum" element={<Navigate to="/dien-dan-suc-khoe" replace />} />
+            
+            <Route path="/dien-dan-suc-khoe" element={<ForumPage />} />
+<Route path="/dien-dan-suc-khoe/cau-hoi/:id" element={<QuestionDetailPage />} />
+<Route path="/dien-dan" element={<ForumPage />} />
+<Route path="/health-forum" element={<Navigate to="/dien-dan-suc-khoe" replace />} />
             
             {/* ✅ COMMUNITY GROUPS */}
             <Route path="/quan-ly-nhom-cong-dong" element={<ProtectedRoute requiredRole={['admin','staff','doctor']}><CommunityGroupManagePage mode="manage" /></ProtectedRoute>} />
@@ -403,7 +406,7 @@ function App() {
             <Route path="/quan-ly-dien-dan" element={<ForumManagementPage />} />
             
             {/* BỎ TRANG COMMUNITY CŨ - CHUYỂN HƯỚNG SANG DIỄN ĐÀN VÀ MỞ SẴN TAB CỘNG ĐỒNG */}
-            <Route path="/cong-dong" element={<Navigate to="/dien-dan-suc-khoe" state={{ activeTab: 'community' }} replace />} />
+            <Route path="/cong-dong" element={<Navigate to="/dien-dan-suc-khoe" replace />} />
             
             <Route path="/cong-dong/nhom/:slug" element={<CommunityGroupPage />} />
             <Route path="/quan-ly-nhom-cong-dong" element={<CommunityGroupManagePage />} />

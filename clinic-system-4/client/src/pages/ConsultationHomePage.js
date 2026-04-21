@@ -1,7 +1,8 @@
 // client/src/pages/ConsultationHomePage.js
-// - Bộ lọc theo PHƯƠNG THỨC TƯ VẤN (không phải chuyên khoa)
-// - Danh sách bác sĩ với 2 nút: Đặt lịch Chat & Đặt lịch Video
-// - Thiết kế rõ ràng, đầy đủ hơn
+// - Màu sắc: Trắng + Xanh lá (#20bf6b)
+// - Responsive: Laptop, iPad, Mobile
+// - Giao diện thân thiện người dùng, tối ưu hóa bệnh nhân
+// - Tên class CSS: consultation-home-page-*
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -21,7 +22,8 @@ import {
   FaSearch,      
   FaCheckCircle,
   FaFilter,
-  FaSort
+  FaSort,
+  FaCircle
 } from 'react-icons/fa';
 import './ConsultationHomePage.css';
 
@@ -35,7 +37,7 @@ const ConsultationHomePage = () => {
   const [loading, setLoading] = useState(true);
   
   // Filter states
-  const [selectedConsultationType, setSelectedConsultationType] = useState('all'); // all, quick-chat, chat, video
+  const [selectedConsultationType, setSelectedConsultationType] = useState('all');
   const [selectedRating, setSelectedRating] = useState('');
   const [selectedPrice, setSelectedPrice] = useState('');
   const [selectedAvailability, setSelectedAvailability] = useState('all');
@@ -53,7 +55,6 @@ const ConsultationHomePage = () => {
     try {
       setLoading(true);
 
-      // Lấy danh sách bác sĩ có sẵn để tư vấn
       try {
         const doctorsResponse = await userService.getAllDoctorsPublic({
           limit: 12,
@@ -66,7 +67,6 @@ const ConsultationHomePage = () => {
         setAvailableDoctors([]);
       }
 
-      // Lấy bác sĩ được đánh giá cao nhất
       try {
         const topDoctorsResponse = await userService.getAllDoctorsPublic({
           limit: 6,
@@ -80,7 +80,6 @@ const ConsultationHomePage = () => {
         setTopRatedDoctors([]);
       }
 
-      // Lấy thống kê (nếu đã đăng nhập)
       if (user) {
         try {
           if (user.role === 'patient') {
@@ -95,7 +94,6 @@ const ConsultationHomePage = () => {
         }
       }
 
-      // Lấy cấu hình từ hệ thống (optional)
       try {
         const systemService = require('../services/systemService').default;
         const systemSettings = await systemService.getConsultationSettings();
@@ -120,8 +118,8 @@ const ConsultationHomePage = () => {
       title: 'Tư Vấn Sức Khỏe Online',
       subtitle: 'Kết nối với bác sĩ chuyên khoa trong vài phút. Chat, video call - đơn giản và nhanh chóng!',
       badge_text: 'Nền Tảng Tư Vấn Y Tế #1',
-      primary_color: '#667eea',
-      secondary_color: '#764ba2'
+      primary_color: '#20bf6b',
+      secondary_color: '#199c56'
     });
 
     setMethodsSettings([
@@ -187,28 +185,28 @@ const ConsultationHomePage = () => {
         icon: 'usermd',
         title: 'Đội Ngũ Chuyên Nghiệp',
         description: 'Hơn 100+ bác sĩ có chứng chỉ hành nghề, kinh nghiệm lâu năm',
-        color: '#667eea'
+        color: '#20bf6b'
       },
       {
         id: 'fast',
         icon: 'bolt',
         title: 'Phản Hồi Nhanh',
         description: 'Kết nối với bác sĩ trong vài phút, tư vấn 24/7',
-        color: '#4facfe'
+        color: '#20bf6b'
       },
       {
         id: 'secure',
         icon: 'shield',
         title: 'Bảo Mật Tuyệt Đối',
         description: 'Thông tin y tế được mã hóa và bảo vệ theo tiêu chuẩn quốc tế',
-        color: '#4caf50'
+        color: '#20bf6b'
       },
       {
         id: 'affordable',
         icon: 'wallet',
         title: 'Chi Phí Hợp Lý',
         description: 'Giá cả minh bạch, đa dạng gói tư vấn phù hợp mọi túi tiền',
-        color: '#f093fb'
+        color: '#20bf6b'
       }
     ]);
   };
@@ -230,522 +228,410 @@ const ConsultationHomePage = () => {
       window.openChatbot();
     } else {
       setTimeout(() => {
-        const chatbotButton = document.querySelector('.chatbot-button');
-        if (chatbotButton) chatbotButton.click();
-      }, 100);
+        if (window.openChatbot) {
+          window.openChatbot();
+        }
+      }, 500);
     }
   };
-
-  // Trong handleBookConsultation function:
-// Trong handleBookConsultation function:
-const handleBookConsultation = (doctorId, type) => {
-  if (!user) {
-    navigate('/login', { state: { from: '/dich-vu?tab=consultation' } });
-    return;
-  }
-  
-  // ✅ ĐÚNG: Sửa đường dẫn khớp với router của bạn (/dat-lich-tu-van)
-  navigate('/dat-lich-tu-van', { 
-    state: { 
-      doctorId: doctorId, 
-      consultationType: type 
-    } 
-  });
-};
 
   const handleViewDoctorProfile = (doctorId) => {
     navigate(`/bac-si/${doctorId}`);
   };
 
+  const handleBookConsultation = (doctorId, type) => {
+    if (!user) {
+      navigate('/login', { state: { from: '/dich-vu?tab=consultation' } });
+      return;
+    }
+    navigate('/tu-van/dat-lich', { 
+      state: { 
+        doctorId, 
+        consultationType: type 
+      } 
+    });
+  };
+
   const getIcon = (iconName) => {
-    const icons = {
-      'bolt': <FaBolt />,
-      'comments': <FaComments />,
-      'video': <FaVideo />,
-      'usermd': <FaUserMd />,
-      'shield': <FaShieldAlt />,
-      'wallet': <FaWallet />,
-      'clock': <FaClock />
-    };
-    return icons[iconName] || <FaCheckCircle />;
+    switch(iconName) {
+      case 'usermd':
+        return <FaUserMd />;
+      case 'bolt':
+        return <FaBolt />;
+      case 'shield':
+        return <FaShieldAlt />;
+      case 'wallet':
+        return <FaWallet />;
+      case 'comments':
+        return <FaComments />;
+      case 'video':
+        return <FaVideo />;
+      case 'clock':
+        return <FaClock />;
+      default:
+        return <FaCheckCircle />;
+    }
   };
 
-  // Filter doctors based on selected filters
-  const getFilteredDoctors = () => {
-    let filtered = [...availableDoctors];
+  const filteredDoctors = availableDoctors.filter((doctor) => {
+    let matchSearch = true;
+    let matchType = true;
+    let matchRating = true;
+    let matchPrice = true;
+    let matchAvailability = true;
 
-    // Filter by consultation type
-    if (selectedConsultationType !== 'all') {
-      // In real implementation, check if doctor supports this consultation type
-      // For now, we show all doctors
-    }
-
-    // Filter by rating
-    if (selectedRating) {
-      const minRating = parseFloat(selectedRating);
-      filtered = filtered.filter(doc => (doc.Doctor?.avg_rating || 0) >= minRating);
-    }
-
-    // Filter by price
-    if (selectedPrice) {
-      // In real implementation, filter by doctor's consultation prices
-    }
-
-    // Filter by availability
-    if (selectedAvailability === 'online') {
-      filtered = filtered.filter(doc => doc.is_online);
-    }
-
-    // Search by name or specialty
     if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(doc => 
-        doc.full_name?.toLowerCase().includes(query) ||
-        doc.Doctor?.Specialty?.name?.toLowerCase().includes(query)
-      );
+      matchSearch = doctor.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                   (doctor.Doctor?.Specialty?.name || '').toLowerCase().includes(searchQuery.toLowerCase());
     }
 
-    return filtered;
-  };
+    if (selectedRating) {
+      const rating = doctor.Doctor?.avg_rating || 0;
+      matchRating = rating >= parseInt(selectedRating);
+    }
 
-  const filteredDoctors = getFilteredDoctors();
+    if (selectedAvailability !== 'all') {
+      matchAvailability = doctor.is_online === (selectedAvailability === 'online');
+    }
+
+    return matchSearch && matchType && matchRating && matchPrice && matchAvailability;
+  });
 
   if (loading) {
     return (
-      <div className="consultation-home-loading">
-        <div className="modern-spinner"></div>
-        <p>Đang tải dữ liệu...</p>
+      <div className="consultation-home-page">
+        <div className="consultation-home-loading">
+          <div className="consultation-home-spinner"></div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="consultation-home-page modern-design">
-      
-      {/* Hero Banner */}
-      <section 
-        className="hero-banner modern-hero"
-        style={{
-          background: `linear-gradient(135deg, ${bannerSettings?.primary_color || '#667eea'} 0%, ${bannerSettings?.secondary_color || '#764ba2'} 100%)`
-        }}
-      >
-        <div className="hero-background">
-          <div className="floating-shape shape-1"></div>
-          <div className="floating-shape shape-2"></div>
-          <div className="floating-shape shape-3"></div>
-        </div>
-        
-        <div className="container hero-container">
-          <div className="hero-content">
-            <div className="hero-badge">
-              <FaCheckCircle /> {bannerSettings?.badge_text || 'Nền Tảng Tư Vấn Y Tế #1'}
-            </div>
-            <h1 className="hero-title">
+    <div className="consultation-home-page">
+      <div className="consultation-home-container">
+        {/* HERO BANNER */}
+        <section className="consultation-home-banner">
+          <div className="consultation-home-banner-content">
+            <span className="consultation-home-banner-badge">
+              {bannerSettings?.badge_text || '✨ Nền Tảng Tư Vấn Y Tế #1'}
+            </span>
+            <h1 className="consultation-home-banner-title">
               {bannerSettings?.title || 'Tư Vấn Sức Khỏe Online'}
             </h1>
-            <p className="hero-description">
-              {bannerSettings?.subtitle || 'Kết nối với bác sĩ chuyên khoa trong vài phút'}
-            </p>
-            
-            {user && stats && (
-              <div className="user-stats-modern">
-                <div className="stat-card">
-                  <FaComments className="stat-icon" />
-                  <div className="stat-info">
-                    <span className="stat-number">{stats.total_consultations || 0}</span>
-                    <span className="stat-label">Buổi tư vấn</span>
-                  </div>
-                </div>
-                {user.role === 'doctor' && (
-                  <>
-                    <div className="stat-card">
-                      <FaStar className="stat-icon" />
-                      <div className="stat-info">
-                        <span className="stat-number">{stats.avg_rating || 0}⭐</span>
-                        <span className="stat-label">Đánh giá TB</span>
-                      </div>
-                    </div>
-                    <div className="stat-card">
-                      <FaUserMd className="stat-icon" />
-                      <div className="stat-info">
-                        <span className="stat-number">{stats.total_patients || 0}</span>
-                        <span className="stat-label">Bệnh nhân</span>
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            <div className="hero-actions">
-              <button className="btn-hero-primary" onClick={handleQuickChat}>
-                <FaBolt /> Chat Nhanh Ngay
-              </button>
-              <button 
-                className="btn-hero-secondary"
-                onClick={() => navigate('/tu-van/chon-bac-si')}
-              >
-                <FaUserMd /> Chọn Bác Sĩ
-              </button>
-            </div>
-
-            <div className="hero-features">
-              <div className="hero-feature-item">
-                <FaClock /> Phản hồi {'< 2 phút'}
-              </div>
-              <div className="hero-feature-item">
-                <FaShieldAlt /> Bảo mật 100%
-              </div>
-              <div className="hero-feature-item">
-                <FaCheckCircle /> {availableDoctors.length}+ bác sĩ sẵn sàng
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Consultation Methods */}
-      <section className="consultation-methods">
-        <div className="container">
-          <div className="section-header-modern">
-            <h2 className="section-title-modern">
-              Chọn Phương Thức Tư Vấn
-            </h2>
-            <p className="section-subtitle">
-              Lựa chọn hình thức tư vấn phù hợp với nhu cầu của bạn
+            <p className="consultation-home-banner-subtitle">
+              {bannerSettings?.subtitle || 'Kết nối với bác sĩ chuyên khoa trong vài phút. Chat, video call - đơn giản và nhanh chóng!'}
             </p>
           </div>
-          
-          <div className="methods-grid-3">
-            {methodsSettings.filter(method => method.enabled).map((method) => (
-              <div 
-                key={method.id} 
-                className="method-card-v2"
-                style={{ '--method-color': method.color }}
-              >
-                {method.badge && (
-                  <div className="method-badge">{method.badge}</div>
-                )}
-                
-                <div className="method-icon-wrapper">
-                  <div className="method-icon">
-                    {getIcon(method.icon)}
-                  </div>
-                </div>
+        </section>
 
-                <h3 className="method-title">{method.name}</h3>
-                <p className="method-subtitle">{method.subtitle}</p>
-                <p className="method-description">{method.description}</p>
+        {/* STATS */}
+        {stats && (
+          <section className="consultation-home-stats">
+            <div className="consultation-home-stat-card">
+              <div className="consultation-home-stat-icon">
+                <FaCheckCircle />
+              </div>
+              <div className="consultation-home-stat-value">
+                {stats.total_consultations || 0}
+              </div>
+              <p className="consultation-home-stat-label">Tư vấn thành công</p>
+            </div>
 
-                <ul className="method-features">
-                  {method.features.map((feature, index) => (
-                    <li key={index}>
-                      <FaCheckCircle className="feature-check" />
-                      <span>{feature}</span>
-                    </li>
+            <div className="consultation-home-stat-card">
+              <div className="consultation-home-stat-icon">
+                <FaUserMd />
+              </div>
+              <div className="consultation-home-stat-value">
+                {stats.total_doctors || 0}+
+              </div>
+              <p className="consultation-home-stat-label">Bác sĩ</p>
+            </div>
+
+            <div className="consultation-home-stat-card">
+              <div className="consultation-home-stat-icon">
+                <FaStar />
+              </div>
+              <div className="consultation-home-stat-value">
+                {(stats.avg_rating || 4.8).toFixed(1)}
+              </div>
+              <p className="consultation-home-stat-label">Đánh giá trung bình</p>
+            </div>
+
+            <div className="consultation-home-stat-card">
+              <div className="consultation-home-stat-icon">
+                <FaClock />
+              </div>
+              <div className="consultation-home-stat-value">
+                {stats.avg_response_time || '2 phút'}
+              </div>
+              <p className="consultation-home-stat-label">Thời gian phản hồi</p>
+            </div>
+          </section>
+        )}
+
+        {/* CONSULTATION METHODS TABS */}
+        <section className="consultation-home-methods-tabs">
+          {methodsSettings.map((method) => (
+            <button
+              key={method.id}
+              className={`consultation-home-tab ${selectedConsultationType === method.id ? 'consultation-home-tab-active' : ''}`}
+              onClick={() => setSelectedConsultationType(method.id)}
+            >
+              <span className="consultation-home-tab-label">{method.name}</span>
+              <span className="consultation-home-tab-desc">{method.subtitle}</span>
+            </button>
+          ))}
+        </section>
+
+        {/* METHODS CARDS */}
+        <section className="consultation-home-methods-grid">
+          {methodsSettings.map((method) => (
+            <div key={method.id} className="consultation-home-method-card">
+              <span className="consultation-home-method-badge">
+                {method.badge}
+              </span>
+              <div className="consultation-home-method-icon">
+                {getIcon(method.icon)}
+              </div>
+              <h3 className="consultation-home-method-title">
+                {method.name}
+              </h3>
+              <p className="consultation-home-method-subtitle">
+                {method.subtitle}
+              </p>
+              <p className="consultation-home-method-description">
+                {method.description}
+              </p>
+              {method.features && (
+                <ul className="consultation-home-method-features">
+                  {method.features.map((feature, idx) => (
+                    <li key={idx}>{feature}</li>
                   ))}
                 </ul>
+              )}
+              <div className="consultation-home-method-price">
+                {(method.price || 0).toLocaleString('vi-VN')} ₫
+                <span className="consultation-home-method-price-unit">
+                  /{method.duration} phút
+                </span>
+              </div>
+              <button
+                className="consultation-home-method-btn"
+                onClick={() => handleConsultationType(method.id)}
+              >
+                {getIcon(method.icon)}
+                Bắt đầu ngay
+              </button>
+            </div>
+          ))}
+        </section>
 
-                <button 
-                  className="method-btn" 
-                  onClick={() => handleConsultationType(method.id)}
-                  style={{
-                    background: `linear-gradient(135deg, ${method.color}, ${method.color}dd)`
-                  }}
+        {/* DOCTORS LIST SECTION */}
+        {availableDoctors && availableDoctors.length > 0 && (
+          <section className="consultation-home-doctors-section">
+            <div className="consultation-home-section-header">
+              <h2 className="consultation-home-section-title">
+                <FaUserMd className="consultation-home-section-title-icon" />
+                Bác Sĩ Đang Trực Tuyến
+              </h2>
+              <p className="consultation-home-section-subtitle">
+                {filteredDoctors.length} bác sĩ phù hợp với lựa chọn của bạn
+              </p>
+            </div>
+
+            {/* Filter Bar */}
+            <div className="consultation-home-filter-bar">
+              <div className="consultation-home-filter-item">
+                <select
+                  value={selectedRating}
+                  onChange={(e) => setSelectedRating(e.target.value)}
                 >
-                  {method.id === 'quick-chat' ? 'Chat ngay' : 'Đặt lịch ngay'}
-                  <FaArrowRight className="btn-arrow" />
-                </button>
+                  <option value="">Tất cả đánh giá</option>
+                  <option value="5">⭐⭐⭐⭐⭐ - 5 sao</option>
+                  <option value="4">⭐⭐⭐⭐ - 4+ sao</option>
+                  <option value="3">⭐⭐⭐ - 3+ sao</option>
+                </select>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* FILTER SECTION - FOR CONSULTATION, NOT JUST DOCTORS */}
-      <section className="consultation-filters-section">
-        <div className="container">
-          <div className="section-header-modern">
-            <h2 className="section-title-modern">
-              Tìm Bác Sĩ Tư Vấn
-            </h2>
-            <p className="section-subtitle">
-              Lọc theo phương thức tư vấn, giá cả và đánh giá
-            </p>
-          </div>
+              <div className="consultation-home-filter-item">
+                <select
+                  value={selectedAvailability}
+                  onChange={(e) => setSelectedAvailability(e.target.value)}
+                >
+                  <option value="all">Tất cả bác sĩ</option>
+                  <option value="online">Đang trực tuyến</option>
+                  <option value="offline">Không trực tuyến</option>
+                </select>
+              </div>
 
-          {/* Search Bar */}
-          <div className="consultation-search-bar">
-            <FaSearch className="search-icon" />
-            <input
-              type="text"
-              placeholder="Tìm theo tên bác sĩ, chuyên khoa..."
-              className="search-input-modern"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            <button className="search-btn-modern">
-              <FaSearch /> Tìm kiếm
-            </button>
-          </div>
-
-          {/* Consultation Type Filter (Primary) */}
-          <div className="consultation-type-filter">
-            <div className="filter-label">
-              <FaFilter /> Lọc theo phương thức tư vấn:
-            </div>
-            <div className="consultation-type-chips">
-              <button 
-                className={`type-chip ${selectedConsultationType === 'all' ? 'active' : ''}`}
-                onClick={() => setSelectedConsultationType('all')}
-              >
-                <FaCheckCircle /> Tất cả
-              </button>
-              <button 
-                className={`type-chip ${selectedConsultationType === 'quick-chat' ? 'active' : ''}`}
-                onClick={() => setSelectedConsultationType('quick-chat')}
-              >
-                <FaBolt /> Chat Nhanh
-              </button>
-              <button 
-                className={`type-chip ${selectedConsultationType === 'chat' ? 'active' : ''}`}
-                onClick={() => setSelectedConsultationType('chat')}
-              >
-                <FaComments /> Chat Real-time
-              </button>
-              <button 
-                className={`type-chip ${selectedConsultationType === 'video' ? 'active' : ''}`}
-                onClick={() => setSelectedConsultationType('video')}
-              >
-                <FaVideo /> Video Call
-              </button>
-            </div>
-          </div>
-
-          {/* Secondary Filters */}
-          <div className="secondary-filters-row">
-            <div className="filter-option-item">
-              <label>
-                <FaStar className="filter-icon" />
-                Đánh giá
-              </label>
-              <select 
-                className="filter-select"
-                value={selectedRating}
-                onChange={(e) => setSelectedRating(e.target.value)}
-              >
-                <option value="">Tất cả</option>
-                <option value="5">5 sao</option>
-                <option value="4">4 sao trở lên</option>
-                <option value="3">3 sao trở lên</option>
-              </select>
-            </div>
-
-            <div className="filter-option-item">
-              <label>
-                <FaWallet className="filter-icon" />
-                Mức giá
-              </label>
-              <select 
-                className="filter-select"
-                value={selectedPrice}
-                onChange={(e) => setSelectedPrice(e.target.value)}
-              >
-                <option value="">Tất cả</option>
-                <option value="low">Dưới 100K</option>
-                <option value="medium">100K - 300K</option>
-                <option value="high">Trên 300K</option>
-              </select>
-            </div>
-
-            <div className="filter-option-item">
-              <label>
-                <FaCheckCircle className="filter-icon" />
-                Trạng thái
-              </label>
-              <select 
-                className="filter-select"
-                value={selectedAvailability}
-                onChange={(e) => setSelectedAvailability(e.target.value)}
-              >
-                <option value="all">Tất cả</option>
-                <option value="online">Đang online</option>
-                <option value="available">Có lịch trống</option>
-              </select>
-            </div>
-
-            <div className="filter-option-item">
-              <label>
-                <FaSort className="filter-icon" />
-                Sắp xếp
-              </label>
-              <select className="filter-select">
-                <option value="rating">Đánh giá cao nhất</option>
-                <option value="experience">Kinh nghiệm nhiều</option>
-                <option value="price-low">Giá thấp đến cao</option>
-                <option value="price-high">Giá cao đến thấp</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* DOCTORS LIST - WITH BOOKING BUTTONS */}
-      {filteredDoctors && filteredDoctors.length > 0 && (
-        <section className="doctors-list-section">
-          <div className="container">
-            <div className="section-header-modern">
-              <div>
-                <h2 className="section-title-modern">
-                  Bác Sĩ Sẵn Sàng Tư Vấn
-                </h2>
-                <p className="section-subtitle">
-                  {filteredDoctors.length} bác sĩ phù hợp với lựa chọn của bạn
-                </p>
+              <div className="consultation-home-search-box">
+                <FaSearch className="consultation-home-search-icon" />
+                <input
+                  type="text"
+                  placeholder="Tìm bác sĩ, chuyên khoa..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
               </div>
             </div>
 
-            <div className="doctors-list-grid">
-              {filteredDoctors.map((doctor) => (
-                <div key={doctor.id} className="doctor-list-card">
-                  <div className="doctor-card-header">
-                    <div className="doctor-avatar-section">
-                      <img 
-                        src={doctor.avatar_url || '/default-avatar.png'} 
+            {/* Doctors Grid */}
+            {filteredDoctors.length > 0 ? (
+              <div className="consultation-home-doctors-grid">
+                {filteredDoctors.map((doctor) => (
+                  <div key={doctor.id} className="consultation-home-doctor-card">
+                    <div className="consultation-home-doctor-avatar-section">
+                      <img
+                        src={doctor.avatar_url || '/default-avatar.png'}
                         alt={doctor.full_name}
-                        className="doctor-avatar-list"
+                        className="consultation-home-doctor-avatar"
                       />
                       {doctor.is_online && (
-                        <span className="online-badge-list">
-                          <span className="pulse-dot"></span>
+                        <span className="consultation-home-online-badge">
+                          <span className="consultation-home-pulse-dot"></span>
                           Online
                         </span>
                       )}
                     </div>
-                    
-                    <div className="doctor-info-section">
-                      <h3 className="doctor-name-list">{doctor.full_name}</h3>
-                      <p className="doctor-specialty-list">
+
+                    <div className="consultation-home-doctor-info">
+                      <h3 className="consultation-home-doctor-name">
+                        {doctor.full_name}
+                      </h3>
+                      <p className="consultation-home-doctor-specialty">
                         {doctor.Doctor?.Specialty?.name || 'Đa khoa'}
                       </p>
-                      
-                      <div className="doctor-meta-list">
-                        <div className="meta-item">
-                          <FaStar className="meta-icon star" />
-                          <span>{doctor.Doctor?.avg_rating || 4.5}</span>
-                          <span className="meta-light">({doctor.Doctor?.total_reviews || 0} đánh giá)</span>
-                        </div>
-                        <div className="meta-item">
-                          <FaUserMd className="meta-icon" />
-                          <span>{doctor.Doctor?.experience_years || 0}+ năm kinh nghiệm</span>
-                        </div>
+
+                      <div className="consultation-home-doctor-rating">
+                        <FaStar className="consultation-home-star" />
+                        <span className="consultation-home-rating-text">
+                          {(doctor.Doctor?.avg_rating || 4.5).toFixed(1)}
+                        </span>
+                        <span className="consultation-home-rating-count">
+                          ({doctor.Doctor?.total_reviews || 0})
+                        </span>
+                      </div>
+
+                      <div className="consultation-home-experience">
+                        <FaUserMd style={{ fontSize: '10px' }} />
+                        <span>{doctor.Doctor?.experience_years || 0}+ năm kinh nghiệm</span>
+                      </div>
+
+                      <div className="consultation-home-pricing">
+                        <span className="consultation-home-price-label">Chat: 100K</span>
+                        <span className="consultation-home-price-value">/30 phút</span>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="doctor-pricing-section">
-                    <div className="pricing-item">
-                      <span className="pricing-label">Chat Real-time</span>
-                      <span className="pricing-value">100K<span className="pricing-unit">/30 phút</span></span>
-                    </div>
-                    <div className="pricing-divider"></div>
-                    <div className="pricing-item">
-                      <span className="pricing-label">Video Call</span>
-                      <span className="pricing-value">300K<span className="pricing-unit">/30 phút</span></span>
+                    <div className="consultation-home-doctor-actions">
+                      <button
+                        className="consultation-home-action-btn consultation-home-btn-profile"
+                        onClick={() => handleViewDoctorProfile(doctor.id)}
+                        title="Xem hồ sơ"
+                      >
+                        Hồ sơ
+                      </button>
+                      <button
+                        className="consultation-home-action-btn consultation-home-btn-chat"
+                        onClick={() => handleBookConsultation(doctor.id, 'chat')}
+                        title="Đặt lịch Chat"
+                      >
+                        <FaComments />
+                        Chat
+                      </button>
+                      <button
+                        className="consultation-home-action-btn consultation-home-btn-video"
+                        onClick={() => handleBookConsultation(doctor.id, 'video')}
+                        title="Đặt lịch Video"
+                      >
+                        <FaVideo />
+                        Video
+                      </button>
                     </div>
                   </div>
-
-                  <div className="doctor-actions-section">
-                    <button 
-                      className="btn-view-profile-list"
-                      onClick={() => handleViewDoctorProfile(doctor.id)}
-                    >
-                      Xem hồ sơ
-                    </button>
-                    <button 
-                      className="btn-book-chat"
-                      onClick={() => handleBookConsultation(doctor.id, 'chat')}
-                    >
-                      <FaComments /> Đặt lịch Chat
-                    </button>
-                    <button 
-                      className="btn-book-video"
-                      onClick={() => handleBookConsultation(doctor.id, 'video')}
-                    >
-                      <FaVideo /> Đặt lịch Video
-                    </button>
-                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="consultation-home-empty-state">
+                <div className="consultation-home-empty-icon">
+                  <FaSearch />
                 </div>
-              ))}
-            </div>
+                <h4 className="consultation-home-empty-title">
+                  Không tìm thấy bác sĩ
+                </h4>
+                <p className="consultation-home-empty-text">
+                  Vui lòng thay đổi tiêu chí tìm kiếm của bạn
+                </p>
+              </div>
+            )}
 
-            <div className="load-more-section">
-              <button className="btn-load-more">
+            <div className="consultation-home-load-more-section">
+              <button className="consultation-home-btn-load-more">
                 Xem thêm bác sĩ
                 <FaArrowRight />
               </button>
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      {/* Top Rated Doctors */}
-      {topRatedDoctors && topRatedDoctors.length > 0 && (
-        <section className="top-rated-section-modern">
-          <div className="container">
-            <div className="section-header-modern">
-              <h2 className="section-title-modern">
+        {/* TOP RATED DOCTORS */}
+        {topRatedDoctors && topRatedDoctors.length > 0 && (
+          <section className="consultation-home-top-doctors-section">
+            <div className="consultation-home-section-header">
+              <h2 className="consultation-home-section-title">
+                <FaStar className="consultation-home-section-title-icon" />
                 Bác Sĩ Được Yêu Thích Nhất
               </h2>
-              <p className="section-subtitle">
+              <p className="consultation-home-section-subtitle">
                 Được đánh giá cao bởi hàng nghìn bệnh nhân
               </p>
             </div>
 
-            <div className="top-doctors-grid">
+            <div className="consultation-home-top-doctors-grid">
               {topRatedDoctors.map((doctor, index) => (
-                <div key={doctor.id} className="top-doctor-card">
-                  <div className="top-doctor-rank">
+                <div key={doctor.id} className="consultation-home-top-doctor-card">
+                  <div className="consultation-home-top-doctor-rank">
                     #{index + 1}
                   </div>
-                  
-                  <div className="top-doctor-avatar-wrapper">
-                    <img 
-                      src={doctor.avatar_url || '/default-avatar.png'} 
+
+                  <div className="consultation-home-top-doctor-avatar-wrapper">
+                    <img
+                      src={doctor.avatar_url || '/default-avatar.png'}
                       alt={doctor.full_name}
-                      className="top-doctor-avatar"
+                      className="consultation-home-top-doctor-avatar"
                     />
                     {index < 3 && (
-                      <div className="top-star-badge">
+                      <div className="consultation-home-top-star-badge">
                         <FaStar />
                       </div>
                     )}
                   </div>
 
-                  <h4 className="top-doctor-name">{doctor.full_name}</h4>
-                  <p className="top-doctor-specialty">
+                  <h4 className="consultation-home-top-doctor-name">
+                    {doctor.full_name}
+                  </h4>
+                  <p className="consultation-home-top-doctor-specialty">
                     {doctor.Doctor?.Specialty?.name || 'Đa khoa'}
                   </p>
-                  
-                  <div className="top-doctor-rating">
-                    <div className="rating-stars">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <FaStar 
-                          key={i}
-                          className={i < Math.round(doctor.Doctor?.avg_rating || 4.5) ? 'star-filled' : 'star-empty'}
-                        />
-                      ))}
-                    </div>
-                    <span className="rating-value">
-                      {doctor.Doctor?.avg_rating || 4.5}/5
-                    </span>
-                    <span className="review-count">
-                      ({doctor.Doctor?.total_reviews || 0} đánh giá)
-                    </span>
-                  </div>
 
-                  <button 
-                    className="btn-view-top-doctor"
+                  <div className="consultation-home-top-rating-stars">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <FaStar
+                        key={i}
+                        className={i < Math.round(doctor.Doctor?.avg_rating || 4.5) ? 'consultation-home-star-filled' : 'consultation-home-star-empty'}
+                      />
+                    ))}
+                  </div>
+                  <span className="consultation-home-rating-value">
+                    {(doctor.Doctor?.avg_rating || 4.5).toFixed(1)}/5
+                  </span>
+                  <span className="consultation-home-review-count">
+                    ({doctor.Doctor?.total_reviews || 0} đánh giá)
+                  </span>
+
+                  <button
+                    className="consultation-home-btn-top-doctor"
                     onClick={() => handleViewDoctorProfile(doctor.id)}
                   >
                     Xem chi tiết
@@ -754,31 +640,25 @@ const handleBookConsultation = (doctorId, type) => {
                 </div>
               ))}
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      {/* Why Choose Us */}
-      <section className="why-choose-modern">
-        <div className="container">
-          <div className="section-header-modern">
-            <h2 className="section-title-modern">
+        {/* WHY CHOOSE US */}
+        <section className="consultation-home-why-choose-section">
+          <div className="consultation-home-section-header">
+            <h2 className="consultation-home-section-title">
+              <FaCheckCircle className="consultation-home-section-title-icon" />
               Tại Sao Chọn Chúng Tôi?
             </h2>
-            <p className="section-subtitle">
+            <p className="consultation-home-section-subtitle">
               Cam kết mang đến dịch vụ tư vấn y tế tốt nhất
             </p>
           </div>
-          
-          <div className="features-grid-modern">
+
+          <div className="consultation-home-features-grid">
             {whyChooseSettings.map((feature) => (
-              <div key={feature.id} className="feature-card-modern">
-                <div 
-                  className="feature-icon-modern"
-                  style={{
-                    background: `linear-gradient(135deg, ${feature.color}, ${feature.color}dd)`
-                  }}
-                >
+              <div key={feature.id} className="consultation-home-feature-card">
+                <div className="consultation-home-feature-icon">
                   {getIcon(feature.icon)}
                 </div>
                 <h3>{feature.title}</h3>
@@ -786,46 +666,43 @@ const handleBookConsultation = (doctorId, type) => {
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* CTA Section */}
-      <section className="cta-section-modern">
-        <div className="cta-background">
-          <div className="cta-shape cta-shape-1"></div>
-          <div className="cta-shape cta-shape-2"></div>
-        </div>
-        
-        <div className="container">
-          <div className="cta-content-modern">
-            <h2 className="cta-title">
+        {/* CTA SECTION */}
+        <section className="consultation-home-cta-section">
+          <div className="consultation-home-cta-background">
+            <div className="consultation-home-cta-shape consultation-home-cta-shape-1"></div>
+            <div className="consultation-home-cta-shape consultation-home-cta-shape-2"></div>
+          </div>
+
+          <div className="consultation-home-cta-content">
+            <h2 className="consultation-home-cta-title">
               Sẵn Sàng Bắt Đầu?
             </h2>
-            <p className="cta-description">
+            <p className="consultation-home-cta-description">
               Đừng chần chừ! Kết nối ngay với bác sĩ chuyên khoa trong vài phút. 
               Sức khỏe của bạn là ưu tiên hàng đầu!
             </p>
-            <div className="cta-buttons">
-              <button 
-                className="cta-btn cta-btn-primary"
+            <div className="consultation-home-cta-buttons">
+              <button
+                className="consultation-home-cta-btn consultation-home-cta-btn-primary"
                 onClick={handleQuickChat}
               >
                 <FaBolt /> Chat Nhanh Ngay
               </button>
-              <button 
-                className="cta-btn cta-btn-secondary"
+              <button
+                className="consultation-home-cta-btn consultation-home-cta-btn-secondary"
                 onClick={() => navigate('/tu-van/chon-bac-si')}
               >
                 <FaUserMd /> Chọn Bác Sĩ
               </button>
             </div>
-            <p className="cta-note">
+            <p className="consultation-home-cta-note">
               <FaCheckCircle /> Đã có hơn 50,000+ lượt tư vấn thành công
             </p>
           </div>
-        </div>
-      </section>
-
+        </section>
+      </div>
     </div>
   );
 };

@@ -278,3 +278,301 @@
   .dmrp-footer-actions { justify-content: flex-end; }
   .dmrp-filter-panel { width: 280px; right: -60px; }
 }
+
+/* === MODAL VITALS - THÊM CUỐI FILE === */
+.dmrp-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+.dmrp-modal {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dmrp-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 1px solid #e0e0e0;
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 100;
+}
+
+.dmrp-modal-header h2 {
+  margin: 0;
+  font-size: 18px;
+  color: #333;
+  font-weight: 600;
+}
+
+.dmrp-modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #999;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+
+.dmrp-modal-close:hover {
+  background: #f5f5f5;
+  color: #333;
+}
+
+.dmrp-modal-tabs {
+  display: flex;
+  gap: 0;
+  padding: 0 20px;
+  border-bottom: 1px solid #e0e0e0;
+  background: #fafafa;
+}
+
+.dmrp-tab-btn {
+  flex: 1;
+  padding: 12px 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #999;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.dmrp-tab-btn.active {
+  color: #007bff;
+  border-bottom-color: #007bff;
+}
+
+.dmrp-tab-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dmrp-modal-body {
+  padding: 20px;
+}
+
+.dmrp-result-readonly {
+  background: #fafafa;
+}
+
+.dmrp-form-group {
+  margin-bottom: 16px;
+}
+
+.dmrp-form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 6px;
+}
+
+.dmrp-form-group input,
+.dmrp-form-group textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+
+.dmrp-form-group input:focus,
+.dmrp-form-group textarea:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+.dmrp-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.dmrp-result-section {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.dmrp-result-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.dmrp-result-section h4 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.dmrp-result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.dmrp-result-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: white;
+  border-radius: 6px;
+  border: 1px solid #e0e0e0;
+}
+
+.dmrp-result-label {
+  font-weight: 600;
+  color: #666;
+  font-size: 13px;
+}
+
+.dmrp-result-value {
+  color: #333;
+  font-weight: 600;
+}
+
+.dmrp-result-section p {
+  margin: 0;
+  padding: 12px;
+  background: white;
+  border-radius: 6px;
+  border: 1px solid #e0e0e0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #333;
+}
+
+.dmrp-modal-footer {
+  display: flex;
+  gap: 12px;
+  padding: 20px;
+  border-top: 1px solid #e0e0e0;
+  background: #fafafa;
+  position: sticky;
+  bottom: 0;
+  justify-content: flex-end;
+}
+
+.dmrp-btn-vitals {
+  background: #17a2b8;
+  color: white;
+}
+
+.dmrp-btn-vitals:hover {
+  background: #138496;
+}
+
+.dmrp-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* === VITALS MODAL — THÊM MỚI === */
+.dmrp-form-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a7a4a;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 10px 0 6px;
+  border-bottom: 1px solid #e8f5ee;
+  margin: 14px 0 10px;
+}
+.dmrp-form-hint {
+  font-size: 11px;
+  color: #888;
+  margin-top: 2px;
+  display: block;
+}
+.dmrp-bmi-auto {
+  background: #f0faf4;
+  border: 1px solid #b7e4c7;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #1a7a4a;
+  margin-bottom: 12px;
+}
+.dmrp-vitals-patient-info {
+  background: #f8fffe;
+  border: 1px solid #c3e6cb;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+.dmrp-vitals-patient-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #444;
+  margin-bottom: 4px;
+}
+.dmrp-vitals-patient-name { font-weight: 700; font-size: 15px; color: #1a1a1a; }
+.dmrp-vitals-stt { background: #1a7a4a; color: #fff; border-radius: 4px; padding: 2px 8px; font-size: 12px; }
+.dmrp-vitals-code { color: #888; font-size: 12px; }
+
+/* Kết quả khám — readonly */
+.dmrp-result-note { background: #f9f9f9; border-left: 3px solid #aaa; padding: 8px 12px; border-radius: 4px; font-size: 13px; color: #444; margin: 0; }
+.dmrp-doctor-section { border-top: 2px solid #d4edda; margin-top: 6px; }
+.dmrp-doctor-section h4 { color: #0d6efd; }
+.dmrp-pending-doctor { background: #fff8e1; border-radius: 8px; padding: 12px; }
+.dmrp-result-item-full { grid-column: 1 / -1; flex-direction: column; align-items: flex-start; gap: 4px; }
+.dmrp-result-item-full .dmrp-result-value { white-space: pre-wrap; }
+.dmrp-stt { font-weight: 700; color: #1a7a4a; font-size: 15px; }
+.dmrp-rx-list { display: flex; flex-direction: column; gap: 6px; }
+.dmrp-rx-item { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #f8f9fa; border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+.dmrp-rx-name { font-weight: 600; color: #333; }
+.dmrp-rx-detail { color: #666; font-size: 12px; }

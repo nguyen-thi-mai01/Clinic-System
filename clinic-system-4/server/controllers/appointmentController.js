@@ -1597,12 +1597,42 @@ exports.getStaffManagedAppointments = async (req, res) => {
 exports.getClinicalQueue = async (req, res) => {
   try {
     const { date, doctor_id, status, search } = req.query;
-    const targetDate = date || new Date().toISOString().split('T')[0];
 
     const where = {
-      appointment_date: targetDate,
       appointment_type: 'offline' // Chỉ lịch khám dịch vụ
     };
+
+    if (date && date !== 'all') {
+       where.appointment_date = date;
+    } else if (!date) {
+       where.appointment_date = new Date().toISOString().split('T')[0];
+    }
+
+    // === BẮT ĐẦU: LOGIC CHỈ LẤY LỊCH CỦA BÁC SĨ DO STAFF QUẢN LÝ ===
+    if (req.user && req.user.role === 'staff') {
+      const staffProfile = await models.Staff.findOne({ where: { user_id: req.user.id } });
+      let managedData = staffProfile?.managed_doctors;
+      if (typeof managedData === 'string') {
+        try { managedData = JSON.parse(managedData); } catch (e) { managedData = {}; }
+      }
+      const managedDoctorIds = (managedData?.doctor_ids || []).map(id => Number(id));
+
+      if (managedDoctorIds.length > 0) {
+        // Nếu có truyền sẵn doctor_id từ frontend thì check xem có thuộc quyền quản lý ko
+        if (doctor_id && managedDoctorIds.includes(Number(doctor_id))) {
+          where.doctor_id = Number(doctor_id);
+        } else {
+          // Lấy tất cả lịch của các bác sĩ nằm trong danh sách quản lý
+          where.doctor_id = { [Op.in]: managedDoctorIds };
+        }
+      } else {
+        // Staff chưa được phân công bác sĩ nào -> Trả về mảng rỗng ngay
+        return res.status(200).json({ success: true, data: [], total: 0, date: date });
+      }
+    } else if (doctor_id) {
+      where.doctor_id = parseInt(doctor_id); // Dành cho Admin hoặc Role khác
+    }
+    // === KẾT THÚC LOGIC ===
 
     // Chỉ lấy các trạng thái liên quan đến luồng khám
     const relevantStatuses = ['confirmed', 'upcoming', 'waiting_pay', 'waiting_exam', 'in_progress', 'completed'];
@@ -1611,8 +1641,6 @@ exports.getClinicalQueue = async (req, res) => {
     } else {
       where.status = { [Op.in]: relevantStatuses };
     }
-
-    if (doctor_id) where.doctor_id = parseInt(doctor_id);
 
     const appointments = await models.Appointment.findAll({
       where,
@@ -1623,7 +1651,7 @@ exports.getClinicalQueue = async (req, res) => {
           required: false,
           include: [{
             model: models.User,
-            attributes: ['full_name', 'email', 'phone', 'avatar'],
+            attributes: ['full_name', 'email', 'phone', 'avatar_url'], // Đã sửa thành avatar_url
             required: false
           }]
         },
@@ -1644,14 +1672,13 @@ exports.getClinicalQueue = async (req, res) => {
         }
       ],
       order: [
-        // Ưu tiên hiển thị theo STT khám
         [sequelize.literal(`CASE WHEN queue_number IS NULL THEN 1 ELSE 0 END`), 'ASC'],
         ['queue_number', 'ASC'],
         ['appointment_start_time', 'ASC']
       ]
     });
 
-    // Filter search phía server (tên bệnh nhân hoặc mã lịch hẹn)
+    // Filter search phía server
     let result = appointments;
     if (search) {
       const q = search.toLowerCase();
@@ -1671,7 +1698,7 @@ exports.getClinicalQueue = async (req, res) => {
       success: true,
       data: result,
       total: result.length,
-      date: targetDate
+      date: date || new Date().toISOString().split('T')[0]
     });
 
   } catch (error) {
@@ -1844,17 +1871,17 @@ exports.getDoctorAppointments = async (req, res) => {
     }
 
     const appointments = await models.Appointment.findAll({
-      where: { doctor_id: doctor.id }, // Lọc theo doctor.id
+      where: { doctor_id: doctor.id }, // Đã sửa: Xác định rõ điều kiện lọc
       include: [
-        { 
-          model: models.Patient, 
-          as: 'Patient', 
-          required: false, // Thêm required: false để lấy cả guest
-          include: [{ 
-            model: models.User, 
-            attributes: ['full_name', 'email', 'phone'],
-            required: false 
-          }] 
+        {
+          model: models.Patient,
+          as: 'Patient',
+          required: false,
+          include: [{
+            model: models.User,
+            attributes: ['full_name', 'email', 'phone', 'avatar_url'], // Đã sửa thành 'avatar_url' cho khớp với User.js
+            required: false
+          }]
         },
         { 
           model: models.Doctor, 

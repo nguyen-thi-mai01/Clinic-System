@@ -1,9 +1,10 @@
 // client/src/pages/ForumPage.js
 import React, { useState, useEffect, useContext, useMemo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
 import api from '../services/api';
 import forumService from '../services/forumService';
+import communityService from '../services/communityService';
 import { FORUM_QUESTION_ROUTE } from '../utils/constants';
 import CustomAlert from '../components/CustomAlert'; // ✅ Import CustomAlert
 import ForumBanner from '../components/ForumBanner';
@@ -17,12 +18,13 @@ import {
   FaComments,
   FaArrowUp,
   FaArrowDown,
-  FaExclamationTriangle, // ✅ Thêm icon báo cáo
-  FaTimes, // ✅ Thêm icon đóng modal
-  FaBookmark, // ✅ Icon lưu
-  FaHeart, // ✅ Icon thích
-  FaRegBookmark, // ✅ Icon lưu (outline)
-  FaRegHeart // ✅ Icon thích (outline)
+  FaExclamationTriangle,
+  FaTimes,
+  FaBookmark,
+  FaHeart,
+  FaRegBookmark,
+  FaRegHeart,
+  FaUsers
 } from 'react-icons/fa';
 
 const ForumPage = () => {
@@ -37,8 +39,65 @@ const ForumPage = () => {
     }
   })();
   const user = authContext?.user || storedUser;
+  const userRole = typeof user?.role === 'object' ? user?.role?.name?.toLowerCase() : user?.role?.toLowerCase();
+  const canCreateGroup = user && userRole && ['doctor', 'staff', 'admin'].includes(userRole);
   const navigate = useNavigate();
+  const location = useLocation();
   
+  // Tự động mở Modal nếu có lệnh từ trang khác truyền tới
+  useEffect(() => {
+    if (location.state?.openAskModal) {
+      setShowAskModal(true);
+      // Xóa state để form không tự mở lại khi refresh trang
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
+
+  // Tab chính
+const [activeTab, setActiveTab] = useState('forum'); // 'forum' | 'community' | 'my_groups'
+
+// Community states
+  const [groups, setGroups] = useState([]);
+  const [myGroups, setMyGroups] = useState([]);
+  const [groupSearch, setGroupSearch] = useState('');
+  const [groupLoading, setGroupLoading] = useState(false);
+  const [membershipMap, setMembershipMap] = useState({});
+  const [groupFilter, setGroupFilter] = useState('all');
+  const [showCreateGroupModal, setShowCreateGroupModal] = useState(false);
+  const [availableDoctors, setAvailableDoctors] = useState([]);
+  const [createGroupForm, setCreateGroupForm] = useState({
+  name: '', description: '', privacy: 'public',
+  doctor_id: '', icon: '👥', requires_post_approval: true,
+  avatar: '', cover_image: '' // Thêm 2 trường lưu URL ảnh
+  });
+  const [createGroupError, setCreateGroupError] = useState('');
+  const [createGroupSubmitting, setCreateGroupSubmitting] = useState(false);
+  const [groupUploading, setGroupUploading] = useState(false); // Trạng thái đang tải ảnh lên
+
+  // Hàm xử lý gọi API upload ảnh cho form tạo nhóm
+  const handleGroupImageUpload = async (e, type) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setGroupUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      const res = await api.post('/upload/image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (res.data.success) {
+        // Hỗ trợ cả key imageUrl hoặc url trả về từ server
+        const url = res.data.imageUrl || res.data.url; 
+        setCreateGroupForm(prev => ({ ...prev, [type]: url }));
+      }
+    } catch (error) {
+      console.error('Lỗi upload ảnh:', error);
+      setAlert({ show: true, type: 'error', title: 'Lỗi', message: 'Không thể upload ảnh, thử lại nhé!' });
+    } finally {
+      setGroupUploading(false);
+    }
+  };
+
   const [questions, setQuestions] = useState([]);
   const [specialties, setSpecialties] = useState([]);
   const [topics, setTopics] = useState([]); // ✅ Thêm state topics
@@ -234,10 +293,82 @@ const ForumPage = () => {
   }, []);
 
   // Load specialties and topics
-  useEffect(() => {
-    fetchSpecialties();
-    fetchTopics();
-  }, [fetchSpecialties, fetchTopics]);
+useEffect(() => {
+  fetchSpecialties();
+  fetchTopics();
+}, [fetchSpecialties, fetchTopics]);
+
+// Fetch community groups
+useEffect(() => {
+  if (activeTab !== 'community' && activeTab !== 'my_groups') return;
+  const fetchGroups = async () => {
+    setGroupLoading(true);
+    try {
+      const params = { limit: 20, page: 1 };
+      if (groupSearch) params.search = groupSearch;
+      if (groupFilter !== 'all') params.type = groupFilter;
+      const res = await communityService.getGroups(params);
+      const list = res?.data?.data?.groups || res?.data?.groups || [];
+      setGroups(list);
+      if (user) {
+        const map = {};
+        list.forEach(g => {
+          if (g.members?.some(m => m.user_id === user.id)) map[g.id] = true;
+        });
+        setMembershipMap(map);
+      }
+    } catch (e) {
+      console.error('Lỗi tải nhóm:', e);
+    } finally {
+      setGroupLoading(false);
+    }
+  };
+  fetchGroups();
+}, [activeTab, groupSearch, groupFilter, user]);
+
+// Fetch doctors khi mở modal tạo nhóm
+useEffect(() => {
+  if (!showCreateGroupModal) return;
+  const fetchDoctors = async () => {
+    try {
+      const res = await api.get('/users/doctors', { params: { limit: 100, work_status: 'active' } });
+      let docs = [];
+      if (Array.isArray(res.data)) docs = res.data;
+      else if (Array.isArray(res.data?.data)) docs = res.data.data;
+      else if (Array.isArray(res.data?.data?.doctors)) docs = res.data.data.doctors;
+      else if (Array.isArray(res.data?.doctors)) docs = res.data.doctors;
+      setAvailableDoctors(docs);
+    } catch (err) {
+      console.error('Lỗi tải DS bác sĩ:', err);
+      setAvailableDoctors([]);
+    }
+  };
+  fetchDoctors();
+}, [showCreateGroupModal]);
+
+// Fetch nhóm của tôi
+useEffect(() => {
+  if (activeTab !== 'my_groups' || !user) return;
+  const fetchMyGroups = async () => {
+    setGroupLoading(true);
+    try {
+      const res = await communityService.getGroups({ limit: 100, page: 1 });
+      const allGroups = res?.data?.data?.groups || res?.data?.groups || [];
+      const map = {};
+      allGroups.forEach(g => {
+        if (g.members?.some(m => m.user_id === user.id)) map[g.id] = true;
+      });
+      setMembershipMap(map);
+      setMyGroups(allGroups.filter(g => map[g.id] === true));
+    } catch (e) {
+      console.error('Lỗi tải nhóm của tôi:', e);
+      setMyGroups([]);
+    } finally {
+      setGroupLoading(false);
+    }
+  };
+  fetchMyGroups();
+}, [activeTab, user]);
 
   useEffect(() => {
     if (!questionForm.specialtyId) {
@@ -729,9 +860,48 @@ const ForumPage = () => {
     }
   };
 
-  const handleQuestionClick = (questionId) => {
-    navigate(`${FORUM_QUESTION_ROUTE}/${questionId}`);
-  };
+  const handleCreateGroup = async () => {
+  if (!createGroupForm.name.trim()) return setCreateGroupError('Tên nhóm không được trống');
+  if (!createGroupForm.doctor_id) return setCreateGroupError('Vui lòng chọn bác sĩ phụ trách');
+  setCreateGroupSubmitting(true);
+  setCreateGroupError('');
+  try {
+    await communityService.createGroup({
+      ...createGroupForm,
+      doctor_id: parseInt(createGroupForm.doctor_id)
+    });
+    setAlert({ show: true, type: 'success', title: 'Thành công!', message: 'Tạo nhóm thành công! Đang chờ Admin duyệt.' });
+    setShowCreateGroupModal(false);
+    setCreateGroupForm({ name: '', description: '', privacy: 'public', doctor_id: '', icon: '👥', requires_post_approval: true });
+  } catch (e) {
+    setCreateGroupError(e?.response?.data?.message || 'Tạo nhóm thất bại');
+  } finally {
+    setCreateGroupSubmitting(false);
+  }
+};
+
+const handleJoinGroup = async (group) => {
+  if (!user) {
+    navigate('/login');
+    return;
+  }
+  try {
+    const res = await communityService.joinGroup(group.id);
+    setAlert({ show: true, type: 'success', title: 'Thành công', message: res?.data?.message || 'Tham gia nhóm thành công!' });
+    setMembershipMap(prev => ({ ...prev, [group.id]: true }));
+    setGroups(prev => prev.map(g => g.id === group.id ? { ...g, members_count: (g.members_count || 0) + 1 } : g));
+  } catch (e) {
+    setAlert({ show: true, type: 'error', title: 'Lỗi', message: e?.response?.data?.message || 'Lỗi khi tham gia nhóm' });
+  }
+};
+
+const handleViewGroup = (group) => {
+  navigate(`/cong-dong/nhom/${group.slug}`);
+};
+
+const handleQuestionClick = (questionId) => {
+  navigate(`${FORUM_QUESTION_ROUTE}/${questionId}`);
+};
 
   const formatDate = (dateValue) => {
     if (!dateValue) return 'Chưa cập nhật';
@@ -755,12 +925,153 @@ const ForumPage = () => {
   };
 
   return (
-    <div className="forum-page">
-      {/* HEADER HERO */}
-      <ForumBanner />
+  <div className="forum-page">
+    {/* HEADER HERO */}
+    <ForumBanner />
 
-      {/* CTA Section - Đăng câu hỏi */}
-      <div className="forum-cta-section">
+    {/* TABS ĐIỀU HƯỚNG */}
+    <div className="forum-main-tabs">
+      <button
+        className={`forum-main-tab ${activeTab === 'forum' ? 'active' : ''}`}
+        onClick={() => setActiveTab('forum')}
+      >
+        💬 Diễn đàn Q&A
+      </button>
+      <button
+        className={`forum-main-tab ${activeTab === 'community' ? 'active' : ''}`}
+        onClick={() => setActiveTab('community')}
+      >
+        <FaUsers /> Nhóm cộng đồng
+      </button>
+      {user && (
+        <button
+          className={`forum-main-tab ${activeTab === 'my_groups' ? 'active' : ''}`}
+          onClick={() => setActiveTab('my_groups')}
+        >
+          👤 Nhóm của tôi
+        </button>
+      )}
+    </div>
+
+    {/* TAB: NHÓM CỘNG ĐỒNG */}
+    {activeTab === 'community' && (
+      <div className="forum-community-tab container">
+        <div className="forum-community-toolbar">
+          <input
+            type="text"
+            placeholder="Tìm nhóm theo tên..."
+            value={groupSearch}
+            onChange={e => setGroupSearch(e.target.value)}
+            className="forum-community-search"
+          />
+          <div className="forum-community-filters">
+            {[['all','Tất cả'],['official','Chính thống ✓'],['community','Cộng đồng']].map(([v,l]) => (
+              <button
+                key={v}
+                className={`forum-community-filter-btn ${groupFilter === v ? 'active' : ''}`}
+                onClick={() => setGroupFilter(v)}
+              >{l}</button>
+            ))}
+          </div>
+          {canCreateGroup && (
+            <button className="btn-primary" style={{padding:'9px 18px',fontSize:'14px'}} onClick={() => setShowCreateGroupModal(true)}>
+              + Tạo nhóm mới
+            </button>
+          )}
+        </div>
+
+        {groupLoading && <div className="panel--loading">Đang tải nhóm...</div>}
+
+        {!groupLoading && groups.length === 0 && (
+          <div className="empty-state">
+            <FaUsers size={48} />
+            <h3>Chưa có nhóm nào</h3>
+            <p>Hãy quay lại sau.</p>
+          </div>
+        )}
+
+        {!groupLoading && groups.length > 0 && (
+          <div className="forum-groups-grid">
+            {groups.map(g => (
+              <div key={g.id} className="forum-group-card">
+                <div
+                  className="forum-group-cover"
+                  style={{ background: g.cover_image ? `url(${g.cover_image}) center/cover` : 'linear-gradient(135deg,#2fbf71,#1a8f52)' }}
+                >
+                  <span className="forum-group-icon">{g.icon || '👥'}</span>
+                  {g.type === 'official' && <span className="forum-group-official">✓ Chính thống</span>}
+                </div>
+                <div className="forum-group-body">
+                  <h4>{g.name}</h4>
+                  <p>{g.description || 'Nhóm cộng đồng sức khỏe'}</p>
+                  <div className="forum-group-meta">
+                    <span>{g.privacy === 'public' ? '🔓 Công khai' : '🔒 Riêng tư'}</span>
+                    <span><FaUsers /> {g.members_count || 0} thành viên</span>
+                  </div>
+                  <div className="forum-group-actions">
+                    <button className="btn-outline" onClick={() => handleViewGroup(g)}>Xem nhóm</button>
+                    {!membershipMap[g.id] && g.privacy !== 'invite_only' && (
+                      <button className="btn-primary" onClick={() => handleJoinGroup(g)}>
+                        {g.privacy === 'public' ? 'Tham gia' : 'Gửi yêu cầu'}
+                      </button>
+                    )}
+                    {membershipMap[g.id] && (
+                      <span className="forum-group-joined">✓ Đã tham gia</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    )}
+
+    {/* TAB: NHÓM CỦA TÔI */}
+    {activeTab === 'my_groups' && user && (
+      <div className="forum-community-tab container">
+        {groupLoading && <div className="panel--loading">Đang tải...</div>}
+        {!groupLoading && myGroups.length === 0 && (
+          <div className="empty-state">
+            <FaUsers size={48} />
+            <h3>Bạn chưa tham gia nhóm nào</h3>
+            <button className="btn-outline" onClick={() => setActiveTab('community')}>
+              → Khám phá nhóm ngay
+            </button>
+          </div>
+        )}
+        {!groupLoading && myGroups.length > 0 && (
+          <div className="forum-groups-grid">
+            {myGroups.map(g => (
+              <div key={g.id} className="forum-group-card">
+                <div
+                  className="forum-group-cover"
+                  style={{ background: g.cover_image ? `url(${g.cover_image}) center/cover` : 'linear-gradient(135deg,#2fbf71,#1a8f52)' }}
+                >
+                  <span className="forum-group-icon">{g.icon || '👥'}</span>
+                </div>
+                <div className="forum-group-body">
+                  <h4>{g.name}</h4>
+                  <p>{g.description || 'Nhóm cộng đồng sức khỏe'}</p>
+                  <div className="forum-group-meta">
+                    <span><FaUsers /> {g.members_count || 0} thành viên</span>
+                  </div>
+                  <div className="forum-group-actions">
+                    <button className="btn-primary" onClick={() => handleViewGroup(g)}>Vào nhóm</button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    )}
+
+    {/* TAB: DIỄN ĐÀN Q&A — chỉ render khi activeTab === 'forum' */}
+    {activeTab === 'forum' && (
+      <>
+        {/* CTA Section - Đăng câu hỏi */}
+        <div className="forum-cta-section">
         <div className="container">
           <button className="btn-primary btn-ask-question" onClick={() => setShowAskModal(true)}>
             <FaQuestionCircle /> Đăng câu hỏi
@@ -941,7 +1252,16 @@ const ForumPage = () => {
                       {Array.isArray(question.images) && question.images.length > 0 && (
                         <div className="post-card__gallery">
                           {question.images.slice(0, 3).map((img, idx) => (
-                            <img key={idx} src={img} alt={`Minh họa ${idx + 1}`} />
+                            <img
+                              key={idx}
+                              src={
+                                img && img.startsWith('http')
+                                  ? img
+                                  : `http://localhost:3001${img?.startsWith('/') ? '' : '/'}${img}`
+                              }
+                              alt={`Minh họa ${idx + 1}`}
+                              onError={(e) => { e.target.onerror = null; e.target.src = 'https://via.placeholder.com/300x200?text=Anh+Loi'; }}
+                            />
                           ))}
                           {question.images.length > 3 && (
                             <span className="gallery-count">+{question.images.length - 3}</span>
@@ -1071,6 +1391,8 @@ const ForumPage = () => {
           </div>
         </aside>
       </section>
+      </>
+    )}
 
       {showAskModal && (
         <div className="forum-modal-overlay" onClick={() => setShowAskModal(false)}>
@@ -1400,6 +1722,146 @@ const ForumPage = () => {
       {/* ============================================================ */}
       {/* ✅ CUSTOM ALERT POPUP */}
       {/* ============================================================ */}
+      {/* MODAL TẠO NHÓM */}
+      {showCreateGroupModal && canCreateGroup && (
+        <div className="forum-modal-overlay" onClick={() => setShowCreateGroupModal(false)}>
+          <div className="forum-modal" onClick={e => e.stopPropagation()}>
+            <div className="forum-modal__header">
+              <h2>Tạo nhóm cộng đồng mới</h2>
+              <button className="forum-modal__close" onClick={() => setShowCreateGroupModal(false)}>×</button>
+            </div>
+            <div className="forum-modal__form">
+              {createGroupError && (
+                <div style={{background:'#fff0f0',color:'#c0392b',padding:'10px 14px',borderRadius:'8px',borderLeft:'3px solid #c0392b',fontSize:'14px'}}>
+                  {createGroupError}
+                </div>
+              )}
+              <section className="form-section">
+                <div className="form-grid form-grid--two">
+                  <div className="form-group">
+                    <label>Tên nhóm *</label>
+                    <input
+                      type="text"
+                      placeholder="VD: Hội bệnh nhân tiểu đường"
+                      value={createGroupForm.name}
+                      onChange={e => setCreateGroupForm({...createGroupForm, name: e.target.value})}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Bác sĩ phụ trách *</label>
+                    <select
+                      value={createGroupForm.doctor_id}
+                      onChange={e => setCreateGroupForm({...createGroupForm, doctor_id: e.target.value})}
+                    >
+                      <option value="">-- Chọn bác sĩ --</option>
+                      {availableDoctors.map(d => (
+                        <option key={d.id} value={d.id}>
+                          BS. {d.user?.full_name || d.full_name || 'Ẩn danh'} — {d.specialty?.name || 'Đa khoa'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-group form-group--textarea">
+                    <label>Mô tả</label>
+                    <textarea
+                      rows="3"
+                      placeholder="Mô tả mục đích và đối tượng của nhóm..."
+                      value={createGroupForm.description}
+                      onChange={e => setCreateGroupForm({...createGroupForm, description: e.target.value})}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Quyền riêng tư</label>
+                    <select
+                      value={createGroupForm.privacy}
+                      onChange={e => setCreateGroupForm({...createGroupForm, privacy: e.target.value})}
+                    >
+                      <option value="public">Công khai — Ai cũng join được</option>
+                      <option value="private">Riêng tư — Cần duyệt khi join</option>
+                      <option value="invite_only">Chỉ mời</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Icon nhóm / Ảnh đại diện (Avatar)</label>
+                    <div style={{display:'flex', alignItems:'center', gap: '15px'}}>
+                      <div style={{flex: 1, display:'flex',flexWrap:'wrap',gap:'6px',marginTop:'4px'}}>
+                        {['👥','❤️','🧠','💪','🩺','🥗','🌿','🏃','🦷','👶','🧬','💊'].map(ic => (
+                          <button
+                            type="button"
+                            key={ic}
+                            onClick={() => setCreateGroupForm({...createGroupForm, icon: ic})}
+                            style={{
+                              padding:'6px 10px', border: createGroupForm.icon === ic ? '2px solid #2fbf71' : '1.5px solid #ddd',
+                              borderRadius:'8px', fontSize:'18px', cursor:'pointer',
+                              background: createGroupForm.icon === ic ? '#f0fff4' : '#fff'
+                            }}
+                          >{ic}</button>
+                        ))}
+                      </div>
+                      
+                      {/* Vùng chọn Avatar */}
+                      <div className="image-upload-wrapper" style={{textAlign: 'center'}}>
+                         <input type="file" id="group-avatar" accept="image/*" style={{display: 'none'}} onChange={(e) => handleGroupImageUpload(e, 'avatar')} disabled={groupUploading} />
+                         <label htmlFor="group-avatar" style={{cursor: 'pointer', display: 'inline-block'}}>
+                            {createGroupForm.avatar ? (
+                               <img src={createGroupForm.avatar} alt="Avatar" style={{width: '60px', height: '60px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #2fbf71'}} />
+                            ) : (
+                               <div style={{width: '60px', height: '60px', borderRadius: '50%', background: '#f0f8f4', border: '1px dashed #2fbf71', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px'}}>{createGroupForm.icon}</div>
+                            )}
+                            <div style={{fontSize: '11px', color: '#666', marginTop: '4px'}}>{groupUploading ? 'Đang tải...' : 'Đổi Avatar'}</div>
+                         </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Vùng chọn Ảnh bìa (Cover) */}
+                  <div className="form-group">
+                    <label>Ảnh bìa (Cover Image)</label>
+                    <input type="file" id="group-cover" accept="image/*" style={{display: 'none'}} onChange={(e) => handleGroupImageUpload(e, 'cover_image')} disabled={groupUploading} />
+                    <label htmlFor="group-cover" style={{
+                      display: 'block', width: '100%', height: '120px', borderRadius: '12px', cursor: 'pointer',
+                      background: createGroupForm.cover_image ? `url(${createGroupForm.cover_image}) center/cover` : '#f4faf6',
+                      border: createGroupForm.cover_image ? 'none' : '1.5px dashed #a9d9c2',
+                      position: 'relative', overflow: 'hidden'
+                    }}>
+                      {!createGroupForm.cover_image && (
+                        <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2fbf71', fontWeight: '600'}}>
+                          {groupUploading ? 'Đang tải ảnh...' : '+ Chọn ảnh bìa'}
+                        </div>
+                      )}
+                    </label>
+                  </div>
+                  <div className="form-group">
+                    <label style={{display:'flex',alignItems:'center',gap:'8px',cursor:'pointer'}}>
+                      <input
+                        type="checkbox"
+                        checked={createGroupForm.requires_post_approval}
+                        onChange={e => setCreateGroupForm({...createGroupForm, requires_post_approval: e.target.checked})}
+                      />
+                      Yêu cầu duyệt bài trước khi đăng
+                    </label>
+                    <small style={{color:'#888',fontSize:'12px'}}>
+                      Nhóm sẽ được Admin duyệt trước khi hiển thị công khai.
+                    </small>
+                  </div>
+                </div>
+              </section>
+              <footer className="forum-modal__actions">
+                <button type="button" className="btn-muted" onClick={() => setShowCreateGroupModal(false)}>Hủy</button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={handleCreateGroup}
+                  disabled={createGroupSubmitting}
+                >
+                  {createGroupSubmitting ? 'Đang tạo...' : 'Tạo nhóm'}
+                </button>
+              </footer>
+            </div>
+          </div>
+        </div>
+      )}
+
       <CustomAlert
         show={alert.show}
         type={alert.type}

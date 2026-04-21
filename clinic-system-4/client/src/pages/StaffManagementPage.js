@@ -12,7 +12,7 @@ import {
   FaCalendarAlt, FaClipboardList, FaUmbrellaBeach, FaClock, FaExchangeAlt,
   FaUserNurse, FaBed, FaFileAlt, FaNewspaper, FaComments, FaLightbulb,
   FaCreditCard, FaCogs, FaTools, FaUsers, FaUserShield, FaChartLine, FaHistory,
-  FaMoneyCheckAlt, FaBoxes, FaList, FaStethoscope
+  FaMoneyCheckAlt, FaBoxes, FaList, FaStethoscope, FaGift
 } from 'react-icons/fa';
 
 import './StaffManagementPage.css';
@@ -101,30 +101,80 @@ const PERMISSION_MODULES = {
     name: 'Quản lý bài viết',
     icon: <FaNewspaper />,
     permissions: [
-      { key: 'view', label: 'Xem', description: 'Xem danh sách bài viết' },
-      { key: 'create', label: 'Tạo', description: 'Viết bài mới' },
-      { key: 'create_draft', label: 'Tạo nháp', description: 'Tạo bài viết nháp' },
-      { key: 'edit', label: 'Sửa', description: 'Chỉnh sửa bài viết' },
-      { key: 'delete', label: 'Xóa', description: 'Xóa bài viết' },
-      { key: 'hide', label: 'Ẩn', description: 'Ẩn/Hiện bài viết' },
-      { key: 'approve', label: 'Duyệt', description: 'Duyệt bài viết' },
-      { key: 'reject', label: 'Từ chối', description: 'Từ chối bài viết' }
+      { key: 'view', label: 'Xem bài viết', description: 'Xem danh sách và chi tiết bài viết' },
+      { key: 'save', label: 'Lưu bài viết', description: 'Lưu bài viết' },
+      { key: 'share', label: 'Chia sẻ bài viết', description: 'Chia sẻ bài viết' },
+      { key: 'report', label: 'Báo cáo bài viết', description: 'Báo cáo bài viết' },
+      { key: 'view_related', label: 'Xem bài viết liên quan', description: 'Xem bài viết liên quan' },
+      { key: 'create', label: 'Tạo bài viết', description: 'Tạo bài viết mới' },
+      { key: 'edit', label: 'Chỉnh sửa bài viết', description: 'Chỉnh sửa nội dung bài viết' },
+      { key: 'duplicate', label: 'Nhân bản bài viết', description: 'Nhân bản bài viết' },
+      { key: 'delete', label: 'Xóa', description: 'Xóa bài viết', allowedRanks: ['manager', 'admin'] },
+      { key: 'hide', label: 'Ẩn', description: 'Ẩn/Hiện bài viết', allowedRanks: ['manager', 'admin'] },
+      { key: 'approve', label: 'Duyệt', description: 'Duyệt bài viết', allowedRanks: ['manager', 'admin'] },
+      { key: 'reject', label: 'Từ chối', description: 'Từ chối bài viết', allowedRanks: ['manager', 'admin'] }
     ]
   },
-  forum: {
-    name: 'Diễn đàn',
+  medicines: {
+    name: 'Quản lý Thuốc',
+    icon: <FaBoxes />,
+    permissions: [
+      { key: 'view', label: 'Xem thông tin thuốc', description: 'Xem thông tin thuốc' },
+      { key: 'propose_create', label: 'Đề xuất thêm thuốc', description: 'Đề xuất thêm thông tin thuốc mới' },
+      { key: 'propose_edit', label: 'Đề xuất sửa thuốc', description: 'Đề xuất sửa thông tin thuốc' },
+      { key: 'create', label: 'Thêm mới', description: 'Thêm thuốc mới (Manager)', allowedRanks: ['manager', 'admin'] },
+      { key: 'edit', label: 'Sửa', description: 'Sửa thông tin thuốc (Manager)', allowedRanks: ['manager', 'admin'] }
+    ]
+  },
+  diseases: {
+    name: 'Quản lý Bệnh lý',
+    icon: <FaStethoscope />,
+    permissions: [
+      { key: 'view', label: 'Xem thông tin bệnh lý', description: 'Xem thông tin bệnh lý' },
+      { key: 'propose_create', label: 'Đề xuất thêm bệnh lý', description: 'Đề xuất thêm thông tin bệnh lý mới' },
+      { key: 'propose_edit', label: 'Đề xuất sửa bệnh lý', description: 'Đề xuất sửa thông tin bệnh lý' },
+      { key: 'create', label: 'Thêm mới', description: 'Thêm bệnh lý mới (Manager)', allowedRanks: ['manager', 'admin'] },
+      { key: 'edit', label: 'Sửa', description: 'Sửa thông tin bệnh lý (Manager)', allowedRanks: ['manager', 'admin'] }
+    ]
+  },
+  events_vouchers: {
+    name: 'Sự kiện & Voucher',
+    icon: <FaGift />,
+    permissions: [
+      { key: 'create_event', label: 'Thêm mới sự kiện', description: 'Thêm sự kiện mới' },
+      { key: 'export_report', label: 'Xuất báo cáo', description: 'Xuất báo cáo sự kiện/voucher' },
+      { key: 'create_voucher', label: 'Tạo voucher', description: 'Tạo mã giảm giá mới' },
+      { key: 'edit_voucher', label: 'Sửa voucher', description: 'Chỉnh sửa thông tin voucher' },
+      { key: 'delete_voucher', label: 'Xóa voucher', description: 'Xóa voucher' },
+      { key: 'create_game', label: 'Tạo vòng quay game', description: 'Tạo minigame vòng quay' },
+      { key: 'config_reward_system', label: 'Cấu hình đổi thưởng', description: 'Cấu hình hệ thống đổi thưởng và điểm danh' }
+    ]
+  },
+    forum: {
+    name: 'Quản lý Diễn đàn',
     icon: <FaComments />,
     permissions: [
-      { key: 'view_questions', label: 'Xem danh sách câu hỏi', description: 'Hiển thị các câu hỏi của bệnh nhân' },
-      { key: 'create_question', label: 'Tạo câu hỏi', description: 'Đăng tải nội dung/câu hỏi mới' },
-      { key: 'delete_question', label: 'Xoá câu hỏi', description: 'Xoá vĩnh viễn câu hỏi' },
-      { key: 'hide_question', label: 'Ẩn câu hỏi', description: 'Chuyển câu hỏi về trạng thái ẩn' },
-      { key: 'comment_question', label: 'Bình luận câu hỏi', description: 'Đăng câu trả lời/bình luận' },
-      { key: 'save_question', label: 'Lưu câu hỏi', description: 'Lưu vào mục đánh dấu' },
-      { key: 'interact_question', label: 'Tương tác câu hỏi', description: 'Thả tim, vote hữu ích' },
-      { key: 'report_question', label: 'Báo cáo câu hỏi', description: 'Đánh dấu spam, vi phạm' },
-      { key: 'search_question', label: 'Tìm kiếm câu hỏi', description: 'Sử dụng bộ lọc và tìm kiếm' },
-      { key: 'moderate_questions', label: 'Kiểm duyệt', description: 'Toàn quyền kiểm duyệt', allowedRanks: ['manager', 'admin'] }
+      { key: 'create_topic',     label: 'Tạo topic',          description: 'Tạo chủ đề mới trong tab Topic', allowedDepts: ['support', 'content'] },
+      { key: 'edit_topic',       label: 'Chỉnh sửa topic',    description: 'Sửa nội dung chủ đề', allowedDepts: ['support', 'content'] },
+      { key: 'hide_topic',       label: 'Ẩn topic',           description: 'Chuyển topic về trạng thái ẩn', allowedDepts: ['support', 'content'] },
+      { key: 'delete_topic',     label: 'Xóa topic',          description: 'Xóa vĩnh viễn topic', allowedDepts: ['support', 'content'] },
+      { key: 'approve_question', label: 'Duyệt câu hỏi',      description: 'Phê duyệt câu hỏi chờ duyệt', allowedDepts: ['support', 'content'] },
+      { key: 'hide_question',    label: 'Ẩn câu hỏi',         description: 'Ẩn câu hỏi đang hiển thị', allowedDepts: ['support', 'content'] },
+      { key: 'delete_question',  label: 'Xóa câu hỏi',        description: 'Xóa câu hỏi trong tab báo cáo', allowedDepts: ['support', 'content'] }
+    ]
+  },
+  community: {
+    name: 'Nhóm cộng đồng',
+    icon: <FaUsers />,
+    permissions: [
+      { key: 'assign_staff', label: 'Phân staff quản lý diễn đàn', description: 'Phân công nhân sự quản lý nhóm cộng đồng', allowedDepts: ['support'] }
+    ]
+  },
+  contact: {
+    name: 'Quản lý Liên hệ',
+    icon: <FaComments />,
+    permissions: [
+      { key: 'reply_message', label: 'Trả lời tin nhắn liên hệ', description: 'Trả lời tin nhắn từ khách hàng', allowedDepts: ['support'] }
     ]
   },
   consultations: {
@@ -144,13 +194,30 @@ const PERMISSION_MODULES = {
     ]
   },
   payments: {
-    name: 'Thanh toán',
+    name: 'Giao dịch & Đối soát',
     icon: <FaCreditCard />,
     permissions: [
-      { key: 'view', label: 'Xem', description: 'Xem thông tin thanh toán' },
-      { key: 'verify', label: 'Xác minh', description: 'Xác minh giao dịch' },
-      { key: 'approve', label: 'Duyệt', description: 'Phê duyệt thanh toán' },
-      { key: 'refund', label: 'Hoàn tiền', description: 'Xử lý hoàn tiền' }
+      { key: 'view', label: 'Xem giao dịch', description: 'Xem danh sách giao dịch thanh toán' },
+      { key: 'verify', label: 'Đối soát', description: 'Kiểm tra và đối soát giao dịch' }
+    ] // Đã xóa quyền config_account
+  },
+  refund_requests: {
+    name: 'Quản lý Hoàn tiền',
+    icon: <FaMoneyCheckAlt />,
+    permissions: [
+      { key: 'view', label: 'Xem danh sách', description: 'Xem danh sách yêu cầu hoàn tiền' },
+      { key: 'approve', label: 'Xử lý hoàn tiền', description: 'Duyệt hoặc từ chối hoàn tiền' },
+      { key: 'config_refund', label: 'Cấu hình hoàn tiền', description: 'Thiết lập chính sách hoàn tiền' }
+    ]
+  },
+  // Đã xóa block reports ở đây
+  statistics: {
+    name: 'Thống kê',
+    icon: <FaChartBar />,
+    permissions: [
+      { key: 'view', label: 'Xem thống kê', description: 'Xem thống kê tổng quan' },
+      { key: 'revenue', label: 'Thống kê doanh thu', description: 'Xem biểu đồ doanh thu' },
+      { key: 'export', label: 'Xuất báo cáo', description: 'Xuất file báo cáo tài chính' } // Thêm quyền xuất báo cáo vào đây
     ]
   },
   system_settings: {
@@ -207,15 +274,16 @@ const PERMISSION_MODULES = {
     icon: <FaUsers />,
     permissions: [
       { key: 'view', label: 'Xem', description: 'Xem danh sách nhân viên' },
-      { key: 'assign_permissions', label: 'Phân quyền', description: 'Phân quyền cho nhân viên' },
-      { key: 'assign_categories', label: 'Phân danh mục', description: 'Phân công danh mục quản lý' }
+      { key: 'assign_department', label: 'Phân ban', description: 'Phân nhân viên vào các phòng ban' },
+      { key: 'assign_permissions', label: 'Phân quyền hạn', description: 'Phân quyền hạn cho các ban' },
+      { key: 'view_history', label: 'Xem lịch sử', description: 'Xem lịch sử thay đổi của quản lý nhân sự' }
     ]
   },
   consultation_realtime: {
     name: 'Giám sát Chat Realtime',
     icon: <FaTools />,
     permissions: [
-      { key: 'monitor', label: 'Giám sát', description: 'Giám sát hoạt động và lỗi hệ thống chat realtime' },
+      { key: 'monitor', label: 'Xem danh sách', description: 'Xem danh sách và hoạt động hệ thống chat realtime' },
       { key: 'resolve_errors', label: 'Xử lý sự cố', description: 'Quản lý và xử lý các sự cố chat' }
     ]
   },
@@ -223,23 +291,18 @@ const PERMISSION_MODULES = {
     name: 'Giám sát Video Call',
     icon: <FaHeadset />,
     permissions: [
-      { key: 'monitor', label: 'Giám sát', description: 'Giám sát hoạt động và lỗi phòng video call' },
+      { key: 'monitor', label: 'Xem danh sách', description: 'Xem danh sách và hoạt động phòng video call' },
       { key: 'resolve_errors', label: 'Xử lý sự cố', description: 'Quản lý và xử lý các sự cố video call' }
     ]
   }
 };
 
-// === DEPARTMENT MODULE ACCESS MAPPING ===
-// Định nghĩa department nào được phép quản lý module nào
-// === DEPARTMENT MODULE ACCESS MAPPING ===
-// === DEPARTMENT MODULE ACCESS MAPPING ===
 const DEPARTMENT_MODULE_ACCESS = {
   system: ['system_settings', 'staff_management', 'consultation_realtime', 'video_call'],
-  // XÓA 'doctors' khỏi mảng clinical
   clinical: ['work_shift', 'appointments', 'medical_records', 'consultations', 'schedule', 'medicines', 'diseases'],
-  support: ['work_shift', 'consultations', 'consultation_pricing', 'forum', 'appointments', 'patients'],
-  finance: ['work_shift', 'payments', 'appointments'],
-  content: ['work_shift', 'articles', 'forum'],
+  support: ['forum', 'community', 'contact'],
+  finance: ['payments', 'refund_requests', 'statistics'],
+  content: ['articles', 'medicines', 'diseases', 'events_vouchers'],
   BGD: [] 
 };
 
@@ -877,11 +940,6 @@ const StaffManagementPage = () => {
     if (!user) return false;
     if (user.role === 'admin') return true;
     if (user.role === 'staff') {
-      // Manager của đúng phòng ban
-      if (currentStaff?.rank === 'manager' && currentStaff.department === activeDepartment) {
-        return true;
-      }
-      // Staff thường có quyền assign_permissions (VD: Hệ thống & IT)
       const perms = user?.role_info?.permissions ||
                     user?.staff?.permissions ||
                     user?.roleData?.permissions || {};
@@ -889,7 +947,14 @@ const StaffManagementPage = () => {
       const hasAssignPerm = Array.isArray(staffMgmt)
         ? staffMgmt.includes('assign_permissions')
         : staffMgmt?.assign_permissions === true;
-      if (hasAssignPerm && currentStaff?.department === activeDepartment) {
+        
+      // BẮT ĐẦU SỬA: Nếu có quyền IT, cho phép quản lý mọi phòng ban!
+      if (hasAssignPerm) {
+        return true;
+      }
+
+      // Nếu không có quyền IT, phải là Manager của đúng phòng ban
+      if (currentStaff?.rank === 'manager' && currentStaff.department === activeDepartment) {
         return true;
       }
     }
@@ -1143,9 +1208,10 @@ const StaffManagementPage = () => {
         </div>
       </div>
 
-      {/* 2. Tabs Bar - Chỉ hiển thị tab phòng ban của manager */}
+      {/* 2. Tabs Bar - Hiển thị tất cả tab nếu có quyền IT */}
       <div className="smp-tabs-bar">
-        {user?.role === 'admin' && (
+        {/* Kiểm tra nhanh nếu là Admin HOẶC Staff có quyền quản lý nhân sự (canManage = true) */}
+        {(user?.role === 'admin' || canManage) ? (
           <>
             <button 
                 className={`dept-tab ${activeDepartment === 'overview' ? 'active' : ''}`}
@@ -1155,13 +1221,7 @@ const StaffManagementPage = () => {
             </button>
             <div style={{width: 1, height: 20, background: '#e0e0e0', margin: '0 8px'}}></div>
             {Object.entries(DEPARTMENTS).map(([key, dept]) => {
-                // Staff thường chỉ thấy tab phòng ban của mình
-                if (user?.role === 'staff' && currentStaff?.rank !== 'manager') {
-                  if (key !== currentStaff?.department) return null;
-                }
                 const isActive = activeDepartment === key;
-                
-                // THÊM DÒNG NÀY ĐỂ ĐỊNH NGHĨA MÀU CHO PHÒNG BAN:
                 const deptColor = departmentColors[key] || '#4CAF50'; 
 
               return (
@@ -1176,16 +1236,8 @@ const StaffManagementPage = () => {
                       borderBottom: `3px solid ${deptColor}`,
                       fontWeight: 600
                     } : {}}
-                    onMouseEnter={(e) => {
-                      if (!isActive) {
-                        e.currentTarget.style.backgroundColor = `${deptColor}15`;
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isActive) {
-                        e.currentTarget.style.backgroundColor = 'transparent';
-                      }
-                    }}
+                    onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.backgroundColor = `${deptColor}15`; }}
+                    onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.backgroundColor = 'transparent'; }}
                 >
                     {dept.icon} {dept.name}
                 </button>
@@ -1205,9 +1257,9 @@ const StaffManagementPage = () => {
                 <FaChartLine /> Lịch sử
             </button>
           </>
-        )}
-        
-        {user?.role === 'staff' && currentStaff && (
+        ) : (
+          // Dành cho Staff bình thường (không có quyền phân quyền) chỉ thấy phòng ban mình
+          user?.role === 'staff' && currentStaff && (
           <>
             <button 
                 className={`dept-tab ${activeDepartment === currentStaff.department ? 'active' : ''}`}
@@ -1218,17 +1270,10 @@ const StaffManagementPage = () => {
                   borderBottom: `3px solid ${departmentColors[currentStaff.department] || '#4CAF50'}`,
                   fontWeight: 600
                 } : {}}
-                data-dept={currentStaff.department}
             >
                 {DEPARTMENTS[currentStaff.department]?.icon} {DEPARTMENTS[currentStaff.department]?.name}
             </button>
             <div style={{width: 1, height: 20, background: '#e0e0e0', margin: '0 8px'}}></div>
-            <button 
-                className={`dept-tab ${activeDepartment === 'assignment' ? 'active' : ''}`}
-                onClick={() => setActiveDepartment('assignment')}
-            >
-                <FaExchangeAlt /> Phân ban
-            </button>
             <button 
                 className={`dept-tab ${activeDepartment === 'history' ? 'active' : ''}`}
                 onClick={() => setActiveDepartment('history')}
@@ -1236,8 +1281,11 @@ const StaffManagementPage = () => {
                 <FaChartLine /> Lịch sử
             </button>
           </>
+          )
         )}
       </div>
+        
+        
 
       {/* 3. Main Body (Scrollable inside) */}
       <div className="smp-body">
@@ -1448,18 +1496,17 @@ const StaffManagementPage = () => {
                                           {
                                             dept: 'support',
                                             label: 'Chăm sóc khách hàng',
-                                            // Thêm 'patients' vào support nếu muốn hiển thị cho CSKH
-                                            modules: ['consultations', 'consultation_pricing', 'forum', 'appointments', 'work_shift', 'patients']
+                                            modules: ['forum', 'community', 'contact']
                                           },
                                           {
                                             dept: 'finance',
                                             label: 'Tài chính kế toán',
-                                            modules: ['payments', 'appointments', 'work_shift']
+                                            modules: ['payments', 'refund_requests', 'statistics'] // Xóa 'reports'
                                           },
                                           {
                                             dept: 'content',
                                             label: 'Nội dung & Truyền thông',
-                                            modules: ['articles', 'forum', 'work_shift']
+                                            modules: ['articles', 'medicines', 'diseases', 'events_vouchers']
                                           }
                                         ];
 

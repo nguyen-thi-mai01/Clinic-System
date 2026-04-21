@@ -65,6 +65,17 @@ module.exports = (sequelize) => {
       allowNull: true,
       comment: 'Icon name (VD: "FaHeart", "FaAppleAlt")'
     },
+    avatar: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      comment: 'URL ảnh đại diện của nhóm/chủ đề'
+    },
+    coverImage: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: 'cover_image',
+      comment: 'URL ảnh bìa của nhóm/chủ đề'
+    },
     color: {
       type: DataTypes.STRING(20),
       allowNull: true,

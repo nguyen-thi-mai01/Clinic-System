@@ -45,22 +45,16 @@ const DEPARTMENT_PERMISSIONS = {
     name: 'Hệ thống & IT',
     description: 'Quản lý hệ thống, cấu hình và giám sát sự cố',
     staff_permissions: {
-      system_settings: ['view'],
+      system_settings: ['view', 'view_audit_logs'],
       consultation_realtime: ['monitor'], 
       video_call: ['monitor'],
-      staff_management: ['view']
+      staff_management: ['view', 'view_history']
     },
     manager_permissions: {
-      system_settings: ['view', 'edit'],
-      homepage: ['view', 'edit'],
-      about_page: ['view', 'edit'],
-      contact_page: ['view', 'edit'], 
-      terms_page: ['view', 'edit'],
-      users: ['view', 'manage_roles'],
+      system_settings: ['view', 'view_audit_logs', 'edit_home', 'edit_about', 'edit_facilities', 'edit_equipment', 'edit_header_footer', 'edit_contact', 'edit_privacy', 'edit_terms'],
       consultation_realtime: ['monitor', 'resolve_errors'], 
       video_call: ['monitor', 'resolve_errors'], 
-      system_logs: ['view', 'manage'],
-      staff_management: ['view', 'assign_permissions']
+      staff_management: ['view', 'assign_department', 'assign_permissions', 'view_history']
     }
   },
 
@@ -71,44 +65,30 @@ const DEPARTMENT_PERMISSIONS = {
     name: 'Chăm sóc khách hàng',
     description: 'Hỗ trợ khách hàng, giải đáp thắc mắc',
     staff_permissions: {
-      consultations: ['view', 'reply'],
-      forum: ['moderate_questions'],
-      patients: ['view'],
-      appointments: ['view'],
-      work_shift: ['register_shift', 'register_leave', 'register_overtime']
+      forum: ['create_topic', 'edit_topic', 'hide_topic', 'delete_topic', 'approve_question', 'hide_question', 'delete_question'],
+      community: ['assign_staff'],
+      contact: ['reply_message']
     },
     manager_permissions: {
-      consultations: ['view', 'reply', 'assign', 'close'],
-      forum: ['view_topics', 'create_topics', 'edit_topics', 'delete_topics', 'toggle_topics', 'moderate_questions'],
-      patients: ['view', 'edit'],
-      appointments: ['view', 'edit', 'cancel'],
-      feedback: ['view', 'reply', 'analyze'],
-      work_shift: ['approve_shift', 'approve_leave', 'approve_overtime', 'register_shift', 'register_leave', 'register_overtime'],
-      staff_management: ['view', 'assign_permissions', 'assign_categories']
+      forum: ['create_topic', 'edit_topic', 'hide_topic', 'delete_topic', 'approve_question', 'hide_question', 'delete_question'],
+      community: ['assign_staff'],
+      contact: ['reply_message']
     }
   },
 
   // ========================================
   // PHÒNG TÀI CHÍNH KẾ TOÁN (FINANCE)
   // ========================================
-  finance: {
+ finance: {
     name: 'Tài chính kế toán',
     description: 'Quản lý thanh toán, doanh thu, báo cáo tài chính',
     staff_permissions: {
-      payments: ['view'],
-      invoices: ['view'],
-      reports: ['view'],
-      work_shift: ['register_shift', 'register_leave', 'register_overtime']
+      payments: ['view', 'verify'] // Đối soát giao dịch
     },
     manager_permissions: {
-      payments: ['view', 'verify', 'approve', 'refund'],
-      invoices: ['view', 'create', 'edit'],
-      reports: ['view', 'create', 'export'],
-      statistics: ['view', 'revenue', 'profit'],
-      refund_requests: ['view', 'approve', 'reject'],
-      work_shift: ['approve_shift', 'approve_leave', 'approve_overtime', 'register_shift', 'register_leave', 'register_overtime'],
-      staff_management: ['view', 'assign_permissions'],
-      salary: ['view', 'manage']
+      payments: ['view', 'verify', 'approve', 'refund', 'config_refund'], // Xóa config_account
+      statistics: ['view', 'revenue', 'export'],
+      refund_requests: ['view', 'approve', 'reject'] // Xử lý danh sách hoàn tiền
     }
   },
 
@@ -117,24 +97,23 @@ const DEPARTMENT_PERMISSIONS = {
   // ========================================
   content: {
     name: 'Nội dung & Truyền thông',
-    description: 'Quản lý bài viết, nội dung website',
+    description: 'Quản lý bài viết, thuốc, bệnh lý, sự kiện và voucher',
     staff_permissions: {
-      articles: ['view', 'create_draft'],
-      categories: ['view'],
-      media: ['view', 'upload'],
-      forum: ['moderate_questions'],
-      work_shift: ['register_shift', 'register_leave', 'register_overtime']
+      articles: ['view', 'save', 'share', 'report', 'view_related', 'create', 'edit', 'duplicate'],
+      medicines: ['view', 'propose_create', 'propose_edit'],
+      diseases: ['view', 'propose_create', 'propose_edit'],
+      events_vouchers: ['create_event', 'export_report', 'create_voucher', 'edit_voucher', 'delete_voucher', 'create_game', 'config_reward_system']
     },
     manager_permissions: {
-      articles: ['view', 'create', 'edit', 'delete', 'publish', 'approve', 'reject'],
+      articles: ['view', 'save', 'share', 'report', 'view_related', 'create', 'edit', 'duplicate', 'delete', 'publish', 'approve', 'reject'],
+      medicines: ['view', 'propose_create', 'propose_edit', 'create', 'edit'],
+      diseases: ['view', 'propose_create', 'propose_edit', 'create', 'edit'],
+      events_vouchers: ['create_event', 'export_report', 'create_voucher', 'edit_voucher', 'delete_voucher', 'create_game', 'config_reward_system'],
       categories: ['view', 'create', 'edit', 'assign'],
       media: ['view', 'upload', 'delete', 'manage'],
       seo: ['view', 'edit'],
       homepage_content: ['view', 'edit'],
-      forum: ['view_topics', 'create_topics', 'edit_topics', 'delete_topics', 'toggle_topics', 'moderate_questions'],
-      work_shift: ['approve_shift', 'approve_leave', 'approve_overtime', 'register_shift', 'register_leave', 'register_overtime'],
-      staff_management: ['view', 'assign_permissions', 'assign_categories'],
-      content_calendar: ['view', 'manage']
+      staff_management: ['view', 'assign_permissions', 'assign_categories']
     }
   }
 };

@@ -38,8 +38,18 @@ const communityService = {
     api.post(`/community/groups/${groupId}/posts`, data),
 
   // Duyệt bài (owner/moderator/doctor của nhóm)
-  approvePost: (postId) =>
-    api.put(`/community/posts/${postId}/approve`),
+  approvePost: (postId) =>
+    api.put(`/community/posts/${postId}/approve`),
+
+  // BỔ SUNG: Từ chối bài viết
+  rejectPost: (postId, reason = '') =>
+    api.put(`/community/posts/${postId}/reject`, { reason }),
+
+  getPendingGroupPosts: (groupId) =>
+    api.get(`/community/groups/${groupId}/posts/pending`),
+
+  getReportedGroupPosts: (groupId) =>
+    api.get(`/community/groups/${groupId}/posts/reported`),
 
   // ── TƯƠNG TÁC BÀI ĐĂNG (FANPAGE) ─────────────
   toggleLikePost: (postId) => api.post(`/community/posts/${postId}/like`),

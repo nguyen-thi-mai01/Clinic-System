@@ -82,25 +82,29 @@ const ForumManagementPage = () => {
   // - Admin: thấy tất cả
   // - Manager (rank=manager) của CSKH/Content: thấy tất cả
   // - Staff: chỉ thấy topics được phân công làm moderator
+  // --- Derived Data ---
+  // ✅ Filter topics: Đồng bộ logic với Backend
   const myTopics = useMemo(() => {
     if (!currentUser) return [];
     
-    // Admin có quyền quản lý tất cả topics
     if (currentUser.role === 'admin') {
       return topics;
     }
     
-    // Manager (trưởng phòng) của CSKH hoặc Content có quyền quản lý tất cả topics
     if (currentUser.role === 'staff') {
       const staff = currentUser.staff || currentUser.role_info;
       const rank = staff?.rank;
       const department = staff?.department;
+      const permissions = staff?.permissions;
       
-      if (rank === 'manager' && (department === 'support' || department === 'content')) {
-        return topics; // Trưởng phòng CSKH/Content thấy tất cả
+      const isManager = rank === 'manager' && (department === 'support' || department === 'content');
+      const hasForumPerms = permissions && permissions.forum && Array.isArray(permissions.forum) && permissions.forum.length > 0;
+      
+      if (isManager || hasForumPerms) {
+        return topics; // Có quyền tổng -> Thấy tất cả topic
       }
       
-      // Staff thường chỉ thấy topics được phân công
+      // Staff thường không có quyền tổng -> Chỉ thấy topics được phân công
       const userId = currentUser.id;
       return topics.filter(t => {
         const moderatorIds = Array.isArray(t.moderatorIds) ? t.moderatorIds : [];
@@ -113,28 +117,42 @@ const ForumManagementPage = () => {
 
   const questionsToShow = useMemo(() => {
     let filtered = filteredQuestions;
-    let isManagerAllTopics = false;
-    if (currentUser?.role === 'staff') {
+    
+    // Kiểm tra quyền tổng
+    let hasGlobalAccess = false;
+    if (currentUser?.role === 'admin') {
+      hasGlobalAccess = true;
+    } else if (currentUser?.role === 'staff') {
       const staff = currentUser.staff || currentUser.role_info;
       const rank = staff?.rank;
       const department = staff?.department;
-      if (rank === 'manager' && (department === 'support' || department === 'content')) {
-        isManagerAllTopics = true;
+      const permissions = staff?.permissions;
+      
+      const isManager = rank === 'manager' && (department === 'support' || department === 'content');
+      const hasForumPerms = permissions && permissions.forum && Array.isArray(permissions.forum) && permissions.forum.length > 0;
+      
+      if (isManager || hasForumPerms) {
+        hasGlobalAccess = true;
       }
     }
+
     if (activeTab === 'pending') filtered = filtered.filter(q => q.status === 'pending');
     else if (activeTab === 'approved') filtered = filtered.filter(q => q.status === 'approved');
     else if (activeTab === 'hidden') filtered = filtered.filter(q => q.status === 'hidden');
     else if (activeTab === 'reported') filtered = filtered.filter(q => q.status === 'reported');
-    if (!isManagerAllTopics) {
+    
+    // NẾU KHÔNG CÓ QUYỀN TỔNG -> Lọc theo Topic được phân công
+    if (!hasGlobalAccess) {
       const topicIds = myTopics.map(t => t.id);
       filtered = filtered.filter(q => topicIds.includes(q.topicId));
     }
+    
     if (filterTopic !== 'all') {
       const topicId = parseInt(filterTopic);
       filtered = filtered.filter(q => q.topicId === topicId);
     }
     if (filterSpecialty !== 'all') filtered = filtered.filter(q => q.specialtyId === parseInt(filterSpecialty));
+    
     // Sắp xếp theo sortBy/sortOrder
     filtered = [...filtered].sort((a, b) => {
       let vA = a[sortBy], vB = b[sortBy];

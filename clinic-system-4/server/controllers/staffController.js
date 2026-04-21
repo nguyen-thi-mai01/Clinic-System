@@ -520,10 +520,32 @@ const getPermissionChanges = (oldPerms, newPerms) => {
     doctors: { name: 'Quản lý bác sĩ', permissions: { view: 'Xem', edit: 'Sửa', assign: 'Phân công', manage_schedule: 'Quản lý lịch' } },
     patients: { name: 'Quản lý bệnh nhân', permissions: { view: 'Xem', edit: 'Sửa' } },
     payments: { name: 'Thanh toán', permissions: { view: 'Xem', verify: 'Xác minh', approve: 'Duyệt', refund: 'Hoàn tiền' } },
-    system_settings: { name: 'Cài đặt hệ thống', permissions: { view: 'Xem' } },
+    system_settings: { 
+      name: 'Cài đặt hệ thống', 
+      permissions: { 
+        view: 'Xem', 
+        view_audit_logs: 'Xem lịch sử chỉnh sửa',
+        edit_home: 'Quản lý Trang chủ',
+        edit_about: 'Quản lý Giới thiệu',
+        edit_facilities: 'Quản lý Cơ sở vật chất',
+        edit_equipment: 'Quản lý Trang thiết bị',
+        edit_header_footer: 'Quản lý Header/Footer/Navbar',
+        edit_contact: 'Quản lý Liên hệ',
+        edit_privacy: 'Quản lý Chính sách bảo mật',
+        edit_terms: 'Quản lý Điều khoản'
+      } 
+    },
     services: { name: 'Dịch vụ y tế', permissions: { view: 'Xem' } },
     consultation_pricing: { name: 'Gói tư vấn', permissions: { view: 'Xem' } },
-    staff_management: { name: 'Quản lý nhân sự', permissions: { view: 'Xem', assign_permissions: 'Phân quyền', assign_categories: 'Phân danh mục' } }
+    staff_management: { 
+      name: 'Quản lý nhân sự', 
+      permissions: { 
+        view: 'Xem', 
+        assign_department: 'Phân ban',
+        assign_permissions: 'Phân quyền hạn', 
+        view_history: 'Xem lịch sử' 
+      } 
+    }
   };
     
     
@@ -594,21 +616,22 @@ exports.updateStaffPermissions = async (req, res) => {
         });
       }
 
-      // Chỉ manager mới được phân quyền
-      if (currentStaff.rank !== 'manager') {
-        return res.status(403).json({ 
-          success: false, 
-          message: 'Chỉ trưởng phòng mới có quyền phân quyền.' 
-        });
+      // BẮT ĐẦU SỬA: Mở khóa cho nhân viên có quyền Quản lý nhân sự (IT)
+      const hasITPermission = currentStaff.permissions?.staff_management?.includes('assign_permissions');
+      
+      if (!hasITPermission) {
+        // Nếu KHÔNG có quyền IT, áp dụng luật cũ:
+        if (currentStaff.rank !== 'manager') {
+          return res.status(403).json({ success: false, message: 'Chỉ trưởng phòng mới có quyền phân quyền.' });
+        }
+        if (staff.department !== currentStaff.department) {
+          return res.status(403).json({ success: false, message: 'Bạn chỉ có thể phân quyền cho nhân viên trong phòng ban của mình.' });
+        }
+        if (department !== undefined || rank !== undefined) {
+          return res.status(403).json({ success: false, message: 'Bạn không có quyền thay đổi phòng ban hoặc chức vụ.' });
+        }
       }
-
-      // Chỉ được phân quyền trong phòng ban của mình
-      if (staff.department !== currentStaff.department) {
-        return res.status(403).json({ 
-          success: false, 
-          message: 'Bạn chỉ có thể phân quyền cho nhân viên trong phòng ban của mình.' 
-        });
-      }
+      // KẾT THÚC SỬA
 
       // Staff manager không được thay đổi department hoặc rank
       if (department !== undefined || rank !== undefined) {
@@ -626,9 +649,16 @@ exports.updateStaffPermissions = async (req, res) => {
     if (permissions !== undefined) {
       // 🛡️ BƯỚC BẢO MẬT TUYỆT ĐỐI: Lấy danh sách module được phép của phòng ban này
       const currentDept = department || staff.department;
-      const currentRank = rank || staff.rank;
-      const allowedTemplate = getPermissionsTemplate(currentDept, currentRank);
-      const allowedModules = Object.keys(allowedTemplate); // Chứa các quyền chuẩn, VD Lâm sàng chỉ có: appointments, patients...
+      
+      // MỞ KHÓA: Lấy tất cả các module của phòng ban (gộp cả quyền của staff và manager)
+      // Để Admin có thể linh hoạt cấp quyền cấp cao (hoàn tiền, báo cáo) cho nhân viên thường
+      const deptPerms = DEPARTMENT_PERMISSIONS[currentDept];
+      const allowedModules = deptPerms ? [
+        ...new Set([
+          ...Object.keys(deptPerms.staff_permissions || {}),
+          ...Object.keys(deptPerms.manager_permissions || {})
+        ])
+      ] : [];
 
       const sanitizedPermissions = {};
       if (typeof permissions === 'object' && permissions !== null) {
@@ -997,14 +1027,24 @@ exports.updateStaff = async (req, res) => {
 
     // Authorization: only admin or department manager (manager within same department) can update
     if (currentUser.role === 'staff') {
-      // get current user's staff record
       const myStaff = await models.Staff.findOne({ where: { user_id: currentUser.id } });
-      if (!myStaff || myStaff.rank !== 'manager') {
-        return res.status(403).json({ success: false, message: 'Bạn không có quyền cập nhật nhân viên' });
+      if (!myStaff) {
+        return res.status(403).json({ success: false, message: 'Không tìm thấy thông tin nhân viên' });
       }
-      if (myStaff.department !== staff.department) {
-        return res.status(403).json({ success: false, message: 'Bạn chỉ có thể cập nhật nhân viên trong phòng ban của mình' });
+
+      // BẮT ĐẦU SỬA: Kiểm tra quyền IT
+      const hasITAssignDept = myStaff.permissions?.staff_management?.includes('assign_department');
+      const hasITAssignPerms = myStaff.permissions?.staff_management?.includes('assign_permissions');
+
+      if (!hasITAssignDept && !hasITAssignPerms) {
+        if (myStaff.rank !== 'manager') {
+          return res.status(403).json({ success: false, message: 'Chỉ trưởng phòng mới có quyền cập nhật nhân viên' });
+        }
+        if (myStaff.department !== staff.department) {
+          return res.status(403).json({ success: false, message: 'Bạn chỉ có thể cập nhật nhân viên trong phòng ban của mình' });
+        }
       }
+      // KẾT THÚC SỬA
     }
 
     // **LƯU GIÁ TRỊ CŨ TRƯỚC KHI UPDATE**

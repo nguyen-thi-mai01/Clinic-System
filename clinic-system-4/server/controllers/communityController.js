@@ -275,6 +275,15 @@ const updateGroup = async (req, res, next) => {
     if (requires_post_approval !== undefined) group.requires_post_approval = requires_post_approval;
 
     await group.save();
+    // Gửi thông báo cho bác sĩ phụ trách
+    if (group.doctor_id) {
+      await createNotification({
+        user_id: group.doctor_id,
+        type: 'system',
+        message: `Nhóm cộng đồng "${group.name}" do bạn phụ trách đã được phê duyệt và bắt đầu hoạt động.`,
+        link: `/cong-dong/nhom/${group.slug}`
+      });
+    }
     res.json({ success: true, message: 'Cập nhật nhóm thành công', data: group });
   } catch (error) {
     next(error);
@@ -530,22 +539,41 @@ const getGroupPosts = async (req, res, next) => {
     const limit = Math.min(20, parseInt(req.query.limit) || 10);
     const offset = (page - 1) * limit;
 
-    const result = await models.GroupPost.findAndCountAll({
+    // 1. Lấy danh sách bài viết (Dùng findAll thay vì findAndCountAll)
+    const posts = await models.GroupPost.findAll({
       where: { group_id: groupId, status: 'approved' },
       include: [
-        { model: models.User, as: 'author', attributes: ['id', 'full_name', 'avatar_url', 'role'] }
+        { 
+          model: models.User, 
+          as: 'author', // Đổi thành 'author' để khớp với Model vừa sửa ở trên
+          attributes: ['id', 'full_name', 'avatar_url', 'role'] 
+        }
       ],
       order: [
         ['is_pinned', 'DESC'],
         ['created_at', 'DESC']
       ],
-      limit,
-      offset
+      limit: parseInt(limit),
+      offset: parseInt(offset)
     });
 
-    res.json({ success: true, data: { posts: result.rows, total: result.count, page, limit } });
+    // 2. Đếm tổng số bài viết riêng biệt để an toàn cho SQL
+    const total = await models.GroupPost.count({
+      where: { group_id: groupId, status: 'approved' }
+    });
+
+    res.json({ 
+      success: true, 
+      data: { 
+        posts, 
+        total, 
+        page, 
+        limit 
+      } 
+    });
   } catch (error) {
-    next(error);
+    console.error('❌ Lỗi getGroupPosts:', error);
+    res.status(500).json({ success: false, message: 'Lỗi lấy bài viết nhóm', error: error.message });
   }
 };
 
@@ -621,13 +649,21 @@ const createGroupPost = async (req, res, next) => {
     if (postStatus === 'approved') {
       await models.CommunityGroup.increment('posts_count', { where: { id: groupId } });
     } else {
-      // Thông báo owner/moderator có bài chờ duyệt
-      await createNotification({
-        user_id: group.owner_id,
-        type: 'community',
-        message: `Có bài đăng mới chờ duyệt trong nhóm "${group.name}"`,
-        link: `/cong-dong/nhom/${group.slug}?tab=pending`
-      });
+      // Lấy danh sách các ID cần thông báo (dùng Set để tránh trùng lặp nếu Bác sĩ cũng là Owner)
+      const notifyUsers = new Set();
+      if (group.owner_id) notifyUsers.add(group.owner_id);
+      if (group.doctor_id) notifyUsers.add(group.doctor_id);
+      if (group.created_by) notifyUsers.add(group.created_by);
+
+      // Gửi thông báo đến tất cả những người quản lý nhóm
+      for (const uid of notifyUsers) {
+        await createNotification({
+          user_id: uid,
+          type: 'system',
+          message: `⏳ Có bài đăng mới đang chờ duyệt trong nhóm "${group.name}"`,
+          link: `/cong-dong/nhom/${group.slug}?tab=manage` // <-- Sửa thêm ?tab=manage vào cuối link
+        });
+      }
     }
 
     res.status(201).json({
@@ -669,6 +705,29 @@ const approveGroupPost = async (req, res, next) => {
     post.approved_by = userId;
     post.approved_at = new Date();
     await post.save();
+
+    // Lấy group_id từ chính bài post
+    const group = await models.CommunityGroup.findByPk(post.group_id);
+      
+      // Thông báo cho bác sĩ phụ trách
+      if (group && group.doctor_id) {
+        await createNotification({
+          user_id: group.doctor_id,
+          type: 'system',
+          message: `Có bài viết mới đang chờ duyệt trong nhóm "${group.name}".`,
+          link: `/cong-dong/nhom/${group.slug}`
+        });
+      }
+      
+      // Nếu có lưu người tạo nhóm (created_by), thông báo cho Staff đó
+      if (group && group.created_by) {
+         await createNotification({
+          user_id: group.created_by,
+          type: 'system',
+          message: `Có bài viết mới đang chờ duyệt trong nhóm "${group.name}".`,
+          link: `/cong-dong/nhom/${group.slug}`
+        });
+      }
 
     await models.CommunityGroup.increment('posts_count', { where: { id: post.group_id } });
 
@@ -723,6 +782,29 @@ const adminGetAllGroups = async (req, res, next) => {
     });
 
     res.json({ success: true, data: { groups: result.rows, total: result.count, page, limit } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const rejectGroupPost = async (req, res, next) => {
+  try {
+    const { postId } = req.params;
+    const { reason } = req.body;
+    const userId = req.user.id;
+    const post = await GroupPost.findByPk(postId, { include: [{ model: CommunityGroup, as: 'group' }] });
+    if (!post) return res.status(404).json({ success: false, message: 'Không tìm thấy bài đăng' });
+    if (post.status !== 'pending') return res.status(400).json({ success: false, message: 'Bài đăng không ở trạng thái chờ duyệt' });
+    const userRole = req.user.role?.name?.toLowerCase() || req.user.role?.toLowerCase();
+    const membership = await GroupMember.findOne({ where: { group_id: post.group_id, user_id: userId, status: 'active' } });
+    const isModerator = membership?.role === 'moderator' || membership?.role === 'owner';
+    if (!['admin'].includes(userRole) && post.group?.created_by !== userId && !(userRole === 'doctor' && post.group?.doctor_id === userId) && !isModerator) {
+      return res.status(403).json({ success: false, message: 'Không có quyền từ chối bài viết' });
+    }
+    post.status = 'rejected';
+    post.rejection_reason = reason || '';
+    await post.save();
+    return res.json({ success: true, message: 'Đã từ chối bài viết', data: post });
   } catch (error) {
     next(error);
   }
@@ -902,6 +984,45 @@ const reportPost = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
+// Lấy danh sách bài viết chờ duyệt
+const getPendingGroupPosts = async (req, res, next) => {
+  try {
+    const { id } = req.params; // groupId
+    const posts = await models.GroupPost.findAll({
+      where: { group_id: id, status: 'pending' },
+      // Sửa as: 'author' thành as: 'User'
+      include: [{ model: models.User, as: 'User', attributes: ['id', 'full_name', 'avatar_url'] }],
+      order: [['created_at', 'DESC']]
+    });
+    res.json({ success: true, data: posts });
+  } catch (error) { next(error); }
+};
+
+// Lấy danh sách bài bị báo cáo
+const getReportedGroupPosts = async (req, res, next) => {
+  try {
+    const { id } = req.params; // groupId
+    const posts = await models.GroupPost.findAll({
+      where: { 
+        group_id: id,
+        reports_data: { [Op.not]: null } 
+      },
+      // Sửa as: 'author' thành as: 'User'
+      include: [{ model: models.User, as: 'User', attributes: ['id', 'full_name', 'avatar_url'] }],
+      order: [['created_at', 'DESC']]
+    });
+    
+    // Lọc lại những bài thực sự có dữ liệu báo cáo (phòng hờ mảng rỗng)
+    const reported = posts.filter(p => {
+      let rep = p.reports_data;
+      if (typeof rep === 'string') rep = JSON.parse(rep);
+      return Array.isArray(rep) && rep.length > 0;
+    });
+    
+    res.json({ success: true, data: reported });
+  } catch (error) { next(error); }
+};
+
 module.exports = {
   getGroups,
   getGroupBySlug,
@@ -914,10 +1035,13 @@ module.exports = {
   getGroupPosts,
   createGroupPost,
   approveGroupPost,
+  rejectGroupPost,
   adminGetAllGroups,
   adminApproveGroup,
   adminRejectGroup,
   toggleLikePost,
   commentOnPost,
+  getPendingGroupPosts,
+  getReportedGroupPosts,
   reportPost
 };

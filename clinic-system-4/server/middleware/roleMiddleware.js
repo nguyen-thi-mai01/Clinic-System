@@ -224,7 +224,12 @@ const roleMiddleware = (requiredPermission = null, allowedRoles = []) => {
             break;
           // --- KẾT THÚC SỬA ---
 
-          
+          case 'SUPPORT_FORUM':
+            // Cho phép nhân viên đi qua cổng nếu có ít nhất 1 quyền thao tác trong module diễn đàn
+            if (permissions && permissions.forum && Array.isArray(permissions.forum) && permissions.forum.length > 0) {
+              hasPermission = true;
+            }
+            break;
 
           // --- FALLBACK: Check JSON permissions field ---
           // --- COMMUNITY GROUP PERMISSIONS ---

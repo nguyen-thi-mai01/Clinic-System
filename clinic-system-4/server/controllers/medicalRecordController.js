@@ -516,17 +516,25 @@ exports.getMedicalRecordById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ' });
     }
     
-    // (Logic check quyền xem chi tiết - tương tự getAppointmentById)
-    // Nếu là user, check xem có phải chủ record không
-    if (req.user && req.user.role === 'patient') {
-    const patient = await models.Patient.findOne({ where: { user_id: req.user.id } });
-    if (!patient) {
+    // Kiểm tra quyền xem theo role
+    if (req.user.role === 'patient') {
+      const patient = await models.Patient.findOne({ where: { user_id: req.user.id } });
+      if (!patient) {
         return res.status(403).json({ success: false, message: 'Không tìm thấy thông tin bệnh nhân' });
-    }
-    if (parseInt(record.patient_id) !== parseInt(patient.id)) {
+      }
+      if (parseInt(record.patient_id) !== parseInt(patient.id)) {
         return res.status(403).json({ success: false, message: 'Bạn không có quyền xem hồ sơ này' });
+      }
     }
-}
+    // Staff chỉ được xem, không chỉnh sửa — quyền edit được chặn ở route PUT /:id (chỉ doctor/admin)
+    // Doctor chỉ xem record của bệnh nhân mình phụ trách
+    else if (req.user.role === 'doctor') {
+      const doctor = await models.Doctor.findOne({ where: { user_id: req.user.id } });
+      if (!doctor || parseInt(record.doctor_id) !== parseInt(doctor.id)) {
+        return res.status(403).json({ success: false, message: 'Bạn không có quyền xem hồ sơ này' });
+      }
+    }
+    // admin và staff: được xem tất cả
     
     res.status(200).json({ success: true, data: record });
   } catch (error) {

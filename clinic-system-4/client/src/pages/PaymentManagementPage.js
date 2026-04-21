@@ -221,7 +221,7 @@ const PaymentManagementPage = () => {
         <table className="payment-management-page-table">
             <thead>
               <tr>
-                <th style={{width: '5%'}}>STT</th> {/* [MỚI] */}
+                <th style={{width: '5%'}}>STT</th>
                 <th style={{width: '12%'}}>Mã GD</th>
                 <th style={{width: '25%'}}>Thông tin Khách hàng & Dịch vụ</th>
                 <th style={{width: '15%'}}>Số tiền</th>

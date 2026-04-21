@@ -1,56 +1,78 @@
-// client/src/pages/CommunityGroupPage.jsx
-// ───────────────────────────────────────────────────────
-// Trang chi tiết nhóm:
-// - Thông tin nhóm, bác sĩ phụ trách
-// - Danh sách bài đăng (chỉ approved)
-// - CTA: Join/Leave nhóm, Đăng bài (chỉ member)
-// - Xử lý SENSITIVE_KEYWORDS → show nút "Đặt lịch tư vấn"
-// - Xử lý EMERGENCY_KEYWORDS → show popup Video Call
-// ───────────────────────────────────────────────────────
-
-import React, { useState, useEffect, useContext } from 'react';
+// client/src/pages/CommunityGroupPage.js
+import React, { useState, useEffect, useRef, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
 import communityService from '../services/communityService';
 import './CommunityGroupPage.css';
+// 1. IMPORT ẢNH AVATAR MẶC ĐỊNH TỪ THƯ MỤC ASSETS CỦA BẠN
+import defaultAvatar from '../assets/images/avatar-default.jpg';
+
+// 2. HÀM XỬ LÝ ẢNH SIÊU CẤP (CHẶN MỌI LỖI RÁC)
+const getImageUrl = (url, isAvatar = false) => {
+  const fallback = isAvatar ? defaultAvatar : 'https://via.placeholder.com/400x300?text=Anh+Bi+Loi';
+  
+  if (!url) return fallback;
+
+  // CHẶN ĐỨNG: Nếu database trả về link rác chứa chữ "blob", cho hiện ảnh fallback luôn để khỏi lỗi đỏ màn hình
+  if (url.includes('blob:')) return fallback;
+
+  // Nếu là link web bình thường hoặc chuỗi Base64
+  if (url.startsWith('http') || url.startsWith('data:')) return url;
+
+  // Nếu là link file tải lên backend (/uploads/...)
+  return `http://localhost:3001${url.startsWith('/') ? '' : '/'}${url}`;
+};
+
+
+// ── ICONS (dùng text/emoji để không cần thêm lib) ──────────────────────────
 
 const CommunityGroupPage = () => {
   const navigate = useNavigate();
   const { slug } = useParams();
   const { user, isAuthenticated } = useContext(AuthContext);
 
-  // STATE
   const [group, setGroup] = useState(null);
   const [posts, setPosts] = useState([]);
-  const [membershipStatus, setMembershipStatus] = useState(null); // null | 'joined' | 'pending' | 'banned'
+  const [membershipStatus, setMembershipStatus] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('posts');
+  const [pendingPosts, setPendingPosts] = useState([]);
+  const [reportedPosts, setReportedPosts] = useState([]);
   const [postsLoading, setPostsLoading] = useState(false);
   const [showPostModal, setShowPostModal] = useState(false);
   const [showEmergencyPopup, setShowEmergencyPopup] = useState(false);
   const [emergencyMessage, setEmergencyMessage] = useState('');
   const [page, setPage] = useState(1);
   const [totalPosts, setTotalPosts] = useState(0);
+  const [showMembersModal, setShowMembersModal] = useState(false);
+  const [members, setMembers] = useState([]);
+  const [coverImageMenu, setCoverImageMenu] = useState(false);
+  const [avatarImageMenu, setAvatarImageMenu] = useState(false);
+  const [coverPreview, setCoverPreview] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const POSTS_LIMIT = 10;
 
-  // FETCH group info
+  const showToast = (msg, type = 'success') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  // FETCH group
   useEffect(() => {
     const fetchGroup = async () => {
       try {
         setLoading(true);
         const response = await communityService.getGroupBySlug(slug);
-        
-        // Axios bọc dữ liệu trong response.data, backend của bạn lại trả về object có chứa data
-        const groupData = response.data.data ? response.data.data : response.data; 
-        
+        const groupData = response.data.data ? response.data.data : response.data;
         setGroup(groupData);
         setMembershipStatus(groupData.membershipStatus);
+        if (groupData.cover_image) setCoverPreview(groupData.cover_image);
+        if (groupData.avatar_image) setAvatarPreview(groupData.avatar_image);
       } catch (error) {
-        console.error('Lỗi tải nhóm:', error);
-        // Redirect về home nếu không tìm thấy
-        if (error.response?.status === 404) {
-          navigate('/cong-dong');
-        }
+        if (error.response?.status === 404) navigate('/cong-dong');
       } finally {
         setLoading(false);
       }
@@ -59,18 +81,16 @@ const CommunityGroupPage = () => {
   }, [slug, navigate]);
 
   // FETCH posts
+  // FETCH posts
   useEffect(() => {
     if (!group) return;
-
     const fetchPosts = async () => {
       try {
         setPostsLoading(true);
-        const response = await communityService.getGroupPosts(group.id, {
-          page: 1,
-          limit: POSTS_LIMIT
-        });
-        setPosts(response.data.posts);
-        setTotalPosts(response.data.total);
+        const response = await communityService.getGroupPosts(group.id, { page, limit: POSTS_LIMIT });
+        const postData = response.data.data ? response.data.data : response.data;
+        setPosts(postData.posts || []);
+        setTotalPosts(postData.total || 0);
       } catch (error) {
         console.error('Lỗi tải bài đăng:', error);
       } finally {
@@ -78,232 +98,407 @@ const CommunityGroupPage = () => {
       }
     };
     fetchPosts();
-  }, [group]);
+  }, [group, page, refreshKey]);
 
-  // HANDLE: Join nhóm
-  const handleJoinGroup = async () => {
-    if (!isAuthenticated) {
-      navigate('/dang-nhap');
-      return;
+  const canManageGroup = user && group && (
+    user.role === 'admin' ||
+    (user.role === 'doctor' && group.doctor_id === user.id) ||
+    (user.role === 'staff' && group.created_by === user.id)
+  );
+
+  const isOwnerOrMod = user && group && (
+    membershipStatus?.role === 'owner' ||
+    membershipStatus?.role === 'moderator' ||
+    canManageGroup
+  );
+
+  // FETCH manage data
+  useEffect(() => {
+    if (activeTab === 'manage' && group && canManageGroup) {
+      const fetchManageData = async () => {
+        try {
+          const [pendingRes, reportedRes] = await Promise.all([
+            communityService.getPendingGroupPosts(group.id),
+            communityService.getReportedGroupPosts(group.id),
+          ]);
+          const pendingData = pendingRes.data?.data || pendingRes.data;
+          const reportedData = reportedRes.data?.data || reportedRes.data;
+          setPendingPosts(Array.isArray(pendingData) ? pendingData : []);
+          setReportedPosts(Array.isArray(reportedData) ? reportedData : []);
+        } catch (error) {
+          console.error('Lỗi tải dữ liệu quản lý:', error);
+        }
+      };
+      fetchManageData();
     }
+  }, [activeTab, group, canManageGroup]);
 
+  const handleJoinGroup = async () => {
+    if (!isAuthenticated) { navigate('/dang-nhap'); return; }
     try {
       const response = await communityService.joinGroup(group.id, '');
       setMembershipStatus(response.data.status);
-      alert(response.data.message);
+      showToast(response.data.message || 'Đã tham gia nhóm!');
     } catch (error) {
-      alert(error.response?.data?.message || 'Lỗi tham gia nhóm');
+      showToast(error.response?.data?.message || 'Lỗi tham gia nhóm', 'error');
     }
   };
 
-  // HANDLE: Rời nhóm
   const handleLeaveGroup = async () => {
     if (!window.confirm('Bạn chắc chắn muốn rời nhóm này?')) return;
-
     try {
       await communityService.leaveGroup(group.id);
       setMembershipStatus(null);
-      alert('✓ Đã rời nhóm');
+      showToast('Đã rời nhóm');
     } catch (error) {
-      alert(error.response?.data?.message || 'Lỗi rời nhóm');
+      showToast(error.response?.data?.message || 'Lỗi rời nhóm', 'error');
     }
   };
 
-  // Điều kiện hiển thị nút đăng bài: chỉ active member
-  const canPost = membershipStatus?.role && ['owner', 'moderator', 'member'].includes(membershipStatus?.role) && membershipStatus?.status === 'active';
+  const handleOpenMembers = () => {
+    // Dùng members_count + mock data từ group, hoặc gọi API nếu có
+    setShowMembersModal(true);
+  };
 
-  if (loading) {
-    return (
-      <div className="loading-container">
-        <div className="spinner"></div>
-        <p>Đang tải thông tin nhóm...</p>
-      </div>
-    );
-  }
+  const canPost = membershipStatus?.role &&
+    ['owner', 'moderator', 'member'].includes(membershipStatus.role) &&
+    membershipStatus?.status === 'active';
 
-  if (!group) {
-    return (
-      <div className="empty-state">
-        <p>😔 Không tìm thấy nhóm</p>
-        <button className="btn-primary" onClick={() => navigate('/cong-dong')}>
-          Quay lại danh sách
-        </button>
-      </div>
-    );
-  }
+  const handleApprovePost = async (postId) => {
+    try {
+      await communityService.approvePost(postId);
+      setPendingPosts(prev => prev.filter(p => p.id !== postId));
+      showToast('✅ Đã duyệt bài viết!');
+    } catch (err) {
+      showToast('Lỗi duyệt bài: ' + (err.response?.data?.message || err.message), 'error');
+    }
+  };
+
+  const handleRejectPost = async (postId) => {
+    const reason = window.prompt('Nhập lý do từ chối (bỏ trống cũng được):');
+    if (reason === null) return;
+    try {
+      await communityService.rejectPost(postId, reason);
+      setPendingPosts(prev => prev.filter(p => p.id !== postId));
+      showToast('Đã từ chối bài viết');
+    } catch (err) {
+      showToast('Lỗi từ chối: ' + (err.response?.data?.message || err.message), 'error');
+    }
+  };
 
   const totalPages = Math.ceil(totalPosts / POSTS_LIMIT);
 
+  if (loading) return (
+    <div className="cgp-loading">
+      <div className="cgp-spinner"></div>
+      <p>Đang tải nhóm...</p>
+    </div>
+  );
+
+  if (!group) return (
+    <div className="cgp-empty">
+      <div className="cgp-empty-icon">😔</div>
+      <p>Không tìm thấy nhóm</p>
+      <button className="cgp-btn-primary" onClick={() => navigate('/cong-dong')}>Quay lại</button>
+    </div>
+  );
+
   return (
-    <div className="community-group-page">
-      {/* HEADER: Group info */}
-      <div className="group-header">
+    <div className="cgp-root">
+      {/* TOAST */}
+      {toast && (
+        <div className={`cgp-toast cgp-toast-${toast.type}`}>{toast.msg}</div>
+      )}
+
+      {/* ── COVER IMAGE ─────────────────────────────────── */}
+      <div className="cgp-cover-wrap">
         <div
-          className="group-header-cover"
+          className="cgp-cover"
           style={{
-            backgroundImage: group.cover_image
-              ? `url(${group.cover_image})`
-              : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+            backgroundImage: coverPreview
+              ? `url(${coverPreview})`
+              : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
           }}
         >
-          <div className="group-header-overlay"></div>
+          <div className="cgp-cover-overlay" />
+
+          {/* Nút tương tác ảnh bìa */}
+          {isOwnerOrMod && (
+            <div className="cgp-cover-edit">
+              <button
+                className="cgp-img-menu-btn"
+                onClick={() => { setCoverImageMenu(v => !v); setAvatarImageMenu(false); }}
+              >
+                📷 Ảnh bìa
+              </button>
+              {coverImageMenu && (
+                <div className="cgp-img-dropdown">
+                  <button onClick={() => { setCoverImageMenu(false); }}>🔍 Xem ảnh bìa</button>
+                  <label>
+                    🖼️ Đổi ảnh bìa
+                    <input type="file" accept="image/*" style={{ display: 'none' }}
+                      onChange={e => {
+                        const f = e.target.files[0];
+                        if (f) { setCoverPreview(URL.createObjectURL(f)); showToast('Đã cập nhật ảnh bìa (preview)'); }
+                        setCoverImageMenu(false);
+                      }}
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        <div className="group-header-content">
-          <h1>
-            {group.icon} {group.name}
-          </h1>
-          <div className="group-badges">
-            <span className={`badge ${group.type}`}>
-              {group.type === 'official' ? '✅ Chính Thức' : '👥 Cộng Đồng'}
-            </span>
-            <span className="badge privacy">
-              {group.privacy === 'public' && '🔓 Công khai'}
-              {group.privacy === 'private' && '🔒 Riêng tư'}
-              {group.privacy === 'invite_only' && '📨 Chỉ qua lời mời'}
-            </span>
+        {/* AVATAR + INFO ROW */}
+        <div className="cgp-cover-bottom">
+          <div className="cgp-avatar-wrap">
+            <div
+              className="cgp-group-avatar"
+              style={{ backgroundImage: avatarPreview ? `url(${avatarPreview})` : undefined }}
+            >
+              {!avatarPreview && <span className="cgp-group-avatar-icon">{group.icon || '👥'}</span>}
+            </div>
+            {isOwnerOrMod && (
+              <div className="cgp-avatar-edit-wrap">
+                <button
+                  className="cgp-avatar-edit-btn"
+                  onClick={() => { setAvatarImageMenu(v => !v); setCoverImageMenu(false); }}
+                >
+                  ✏️
+                </button>
+                {avatarImageMenu && (
+                  <div className="cgp-img-dropdown cgp-img-dropdown-avatar">
+                    <button onClick={() => { setAvatarImageMenu(false); }}>🔍 Xem ảnh đại diện</button>
+                    <label>
+                      🖼️ Đổi ảnh đại diện
+                      <input type="file" accept="image/*" style={{ display: 'none' }}
+                        onChange={e => {
+                          const f = e.target.files[0];
+                          if (f) { setAvatarPreview(URL.createObjectURL(f)); showToast('Đã cập nhật ảnh đại diện (preview)'); }
+                          setAvatarImageMenu(false);
+                        }}
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
-          <p className="group-description">{group.description}</p>
-
-          {/* Stats */}
-          <div className="group-stats-bar">
-            <span>👥 {group.members_count} thành viên</span>
-            <span>📝 {group.posts_count} bài đăng</span>
-            <span>
-              👨‍⚕️{' '}
-              {group.doctor?.user?.full_name || 'Chưa có bác sĩ'}
-            </span>
+          <div className="cgp-cover-info">
+            <h1 className="cgp-group-name">{group.name}</h1>
+            <div className="cgp-cover-meta">
+              <span className={`cgp-badge cgp-badge-${group.type}`}>
+                {group.type === 'official' ? '✅ Chính Thức' : '👥 Cộng Đồng'}
+              </span>
+              <span className="cgp-badge cgp-badge-privacy">
+                {group.privacy === 'public' && '🔓 Công khai'}
+                {group.privacy === 'private' && '🔒 Riêng tư'}
+                {group.privacy === 'invite_only' && '📨 Chỉ qua lời mời'}
+              </span>
+              <button className="cgp-stat-link" onClick={handleOpenMembers}>
+                👥 {group.members_count} thành viên
+              </button>
+              <span>📝 {group.posts_count} bài đăng</span>
+            </div>
           </div>
 
-          {/* CTA: Join/Leave */}
-          <div className="group-actions">
+          <div className="cgp-cover-actions">
             {!membershipStatus ? (
-              <button className="btn-primary btn-lg" onClick={handleJoinGroup}>
-                Tham Gia Nhóm
+              <button className="cgp-btn-primary cgp-btn-join" onClick={handleJoinGroup}>
+                ➕ Tham Gia
               </button>
             ) : membershipStatus?.status === 'banned' ? (
-              <button className="btn-disabled" disabled>
-                ❌ Bạn đã bị cấm khỏ nhóm
-              </button>
+              <button className="cgp-btn-banned" disabled>❌ Đã bị cấm</button>
             ) : membershipStatus?.status === 'muted' ? (
-              <button className="btn-warning" disabled>
-                🔇 Bạn đang bị hạn chế đăng bài
-              </button>
+              <button className="cgp-btn-muted" disabled>🔇 Bị hạn chế</button>
             ) : (
-              <button className="btn-secondary" onClick={handleLeaveGroup}>
-                Rời Nhóm
-              </button>
-            )}
-
-            {canPost && (
-              <button className="btn-primary" onClick={() => setShowPostModal(true)}>
-                ✍️ Đăng Bài
-              </button>
+              <>
+                {canPost && (
+                  <button className="cgp-btn-primary" onClick={() => setShowPostModal(true)}>
+                    ✍️ Đăng bài
+                  </button>
+                )}
+                <button className="cgp-btn-outline" onClick={handleLeaveGroup}>Rời nhóm</button>
+              </>
             )}
           </div>
         </div>
       </div>
 
-      {/* DOCTOR INFO CARD */}
-      {group.doctor && (
-        <div className="doctor-info-card">
-          <img
-            src={group.doctor.user?.avatar_url || '/default-avatar.png'}
-            alt={group.doctor.user?.full_name}
-            className="doctor-avatar-lg"
-          />
-          <div className="doctor-details">
-            <h3>Bác sĩ Phụ Trách</h3>
-            <p className="doctor-name">{group.doctor.user?.full_name}</p>
-            <p className="doctor-speciality">{group.doctor.speciality}</p>
-            <p className="doctor-bio">{group.doctor.bio || 'Không có thông tin'}</p>
-            <button className="btn-secondary">📞 Đặt Lịch Tư Vấn</button>
+      {/* ── MAIN LAYOUT ─────────────────────────────────── */}
+      <div className="cgp-layout">
+        {/* LEFT: Posts */}
+        <div className="cgp-main">
+
+          {/* TABS */}
+          <div className="cgp-tabs">
+            {[
+              { key: 'posts', label: '📝 Bài Đăng' },
+              ...(canManageGroup ? [{ key: 'manage', label: `⚙️ Quản Lý${pendingPosts.length > 0 ? ` (${pendingPosts.length})` : ''}` }] : []),
+              ...(isOwnerOrMod ? [{ key: 'settings', label: '🛠️ Cài Đặt' }] : []),
+            ].map(tab => (
+              <button
+                key={tab.key}
+                className={`cgp-tab${activeTab === tab.key ? ' cgp-tab-active' : ''}`}
+                onClick={() => setActiveTab(tab.key)}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
-        </div>
-      )}
 
-      {/* MAIN CONTENT */}
-      <div className="group-content">
-        <div className="posts-section">
-          <h2>📝 Bài Đăng Gần Đây</h2>
-
-          {postsLoading ? (
-            <div className="loading-container">
-              <div className="spinner"></div>
-              <p>Đang tải bài đăng...</p>
-            </div>
-          ) : !posts || posts.length === 0 ? (
-            <div className="empty-state">
-              <p>Chưa có bài đăng nào trong nhóm</p>
-              {canPost && (
-                <button
-                  className="btn-primary"
-                  onClick={() => setShowPostModal(true)}
-                >
-                  Hãy là người đầu tiên đăng bài
-                </button>
-              )}
-            </div>
-          ) : (
+          {/* TAB: POSTS */}
+          {activeTab === 'posts' && (
             <>
-              {posts.map((post) => (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  group={group}
-                  onEmergency={(msg) => {
-                    setEmergencyMessage(msg);
-                    setShowEmergencyPopup(true);
-                  }}
-                />
-              ))}
-
-              {/* PAGINATION */}
-              {totalPages > 1 && (
-                <div className="pagination">
-                  <button className="btn-secondary" disabled={page === 1}>
-                    ← Trang Trước
-                  </button>
-                  <span className="pagination-info">
-                    Trang {page} / {totalPages}
-                  </span>
-                  <button className="btn-secondary" disabled={page === totalPages}>
-                    Trang Sau →
-                  </button>
+              {canPost && (
+                <div className="cgp-post-composer" onClick={() => setShowPostModal(true)}>
+                  <div className="cgp-composer-avatar">
+                    {user?.avatar_url ? (
+                      <img src={user.avatar_url} alt="" />
+                    ) : (
+                      <div className="cgp-composer-avatar-placeholder">{(user?.full_name || 'U')[0]}</div>
+                    )}
+                  </div>
+                  <div className="cgp-composer-input">Bạn đang nghĩ gì? Chia sẻ với cộng đồng...</div>
+                  <button className="cgp-btn-primary">Đăng</button>
                 </div>
+              )}
+
+              {postsLoading ? (
+                <div className="cgp-loading"><div className="cgp-spinner" /><p>Đang tải...</p></div>
+              ) : posts.length === 0 ? (
+                <div className="cgp-empty-posts">
+                  <div className="cgp-empty-icon">📭</div>
+                  <p>Chưa có bài đăng nào</p>
+                  {canPost && (
+                    <button className="cgp-btn-primary" onClick={() => setShowPostModal(true)}>
+                      Hãy là người đầu tiên đăng bài
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {posts.map(post => (
+                    <div key={post.id}>
+                      {/* Dùng post.author thay vì post.User */}
+                      <span>{post.author?.full_name || 'Người dùng hệ thống'}</span>
+                    </div>
+                  ))}
+                  {totalPages > 1 && (
+                    <div className="cgp-pagination">
+                      <button className="cgp-btn-outline" disabled={page === 1} onClick={() => setPage(p => p - 1)}>← Trước</button>
+                      <span>{page} / {totalPages}</span>
+                      <button className="cgp-btn-outline" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}>Sau →</button>
+                    </div>
+                  )}
+                </>
               )}
             </>
           )}
+
+          {/* TAB: MANAGE */}
+          {activeTab === 'manage' && canManageGroup && (
+            <div className="cgp-manage">
+              <div className="cgp-manage-section">
+                <div className="cgp-manage-header">
+                  <span className="cgp-manage-dot cgp-dot-yellow" />
+                  <h3>Chờ duyệt <span className="cgp-count-badge">{pendingPosts.length}</span></h3>
+                </div>
+                {pendingPosts.length === 0 ? (
+                  <div className="cgp-manage-empty">✅ Không có bài viết nào đang chờ duyệt</div>
+                ) : (
+                  pendingPosts.map(post => (
+                    <PostCard
+                      key={post.id}
+                      post={post}
+                      group={group}
+                      currentUser={user}
+                      onEmergency={(msg) => { setEmergencyMessage(msg); setShowEmergencyPopup(true); }}
+                      onApprove={handleApprovePost}
+                      onReject={handleRejectPost}
+                    />
+                  ))
+                )}
+              </div>
+
+              <div className="cgp-manage-section">
+                <div className="cgp-manage-header">
+                  <span className="cgp-manage-dot cgp-dot-red" />
+                  <h3>Bị báo cáo <span className="cgp-count-badge cgp-count-red">{reportedPosts.length}</span></h3>
+                </div>
+                {reportedPosts.length === 0 ? (
+                  <div className="cgp-manage-empty">✅ Không có bài viết bị báo cáo</div>
+                ) : (
+                  reportedPosts.map(post => (
+                    <PostCard
+                      key={post.id}
+                      post={post}
+                      group={group}
+                      currentUser={user}
+                      onEmergency={(msg) => { setEmergencyMessage(msg); setShowEmergencyPopup(true); }}
+                      onApprove={handleApprovePost}
+                      onReject={handleRejectPost}
+                    />
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB: SETTINGS */}
+          {activeTab === 'settings' && isOwnerOrMod && (
+            <GroupSettings group={group} onUpdate={(updated) => { setGroup(prev => ({ ...prev, ...updated })); showToast('Đã cập nhật nhóm!'); }} />
+          )}
         </div>
 
-        {/* SIDEBAR: Members, Info */}
-        <aside className="group-sidebar">
-          <div className="sidebar-card">
-            <h3>ℹ️ Quy Tắc Nhóm</h3>
-            <p>
-              ✅ Tôn trọng mọi thành viên
-              <br />
-              ✅ Không spam hoặc quảng cáo
-              <br />
-              ✅ Không chia sẻ thông tin cá nhân
-              <br />
-              ✅ Tuân theo hướng dẫn bác sĩ
-            </p>
+        {/* RIGHT: Sidebar */}
+        <aside className="cgp-sidebar">
+          {/* Doctor Card */}
+          {group.doctor && (
+            <div className="cgp-sidebar-card cgp-doctor-card">
+              <div className="cgp-sidebar-card-title">👨‍⚕️ Bác sĩ Phụ Trách</div>
+              <div className="cgp-doctor-row">
+                <img
+                  src={group.doctor.user?.avatar_url || '/default-avatar.png'}
+                  alt={group.doctor.user?.full_name}
+                  className="cgp-doctor-avatar"
+                />
+                <div>
+                  <div className="cgp-doctor-name">{group.doctor.user?.full_name}</div>
+                  <div className="cgp-doctor-specialty">{group.doctor.speciality}</div>
+                </div>
+              </div>
+              {group.doctor.bio && <p className="cgp-doctor-bio">{group.doctor.bio}</p>}
+              <button className="cgp-btn-primary cgp-btn-full">📞 Đặt Lịch Tư Vấn</button>
+            </div>
+          )}
+
+          {/* Members */}
+          <div className="cgp-sidebar-card">
+            <div className="cgp-sidebar-card-title">👥 Thành Viên</div>
+            <div className="cgp-members-count">{group.members_count} thành viên</div>
+            <button className="cgp-btn-outline cgp-btn-full" onClick={handleOpenMembers}>
+              Xem danh sách thành viên
+            </button>
           </div>
 
-          <div className="sidebar-card">
-            <h3>⚠️ Lưu Ý Quan Trọng</h3>
-            <p>
-              Nội dung trong nhóm mang tính <strong>tham khảo</strong>, không thay
-              thế lời khuyên của bác sĩ. Vui lòng liên hệ bác sĩ để được chẩn đoán
-              và điều trị chính xác.
-            </p>
+          {/* Rules */}
+          <div className="cgp-sidebar-card">
+            <div className="cgp-sidebar-card-title">📋 Quy Tắc Nhóm</div>
+            <ul className="cgp-rules-list">
+              <li>✅ Tôn trọng mọi thành viên</li>
+              <li>✅ Không spam hoặc quảng cáo</li>
+              <li>✅ Không chia sẻ thông tin cá nhân</li>
+              <li>✅ Tuân theo hướng dẫn bác sĩ</li>
+            </ul>
           </div>
 
-          <div className="sidebar-card">
-            <h3>👥 Thành Viên</h3>
-            <p>{group.members_count} thành viên đang tham gia</p>
+          {/* Disclaimer */}
+          <div className="cgp-sidebar-card cgp-disclaimer-card">
+            <div className="cgp-sidebar-card-title">⚠️ Lưu Ý Quan Trọng</div>
+            <p>Nội dung trong nhóm mang tính <strong>tham khảo</strong>, không thay thế lời khuyên của bác sĩ.</p>
           </div>
         </aside>
       </div>
@@ -312,10 +507,20 @@ const CommunityGroupPage = () => {
       {showPostModal && canPost && (
         <CreatePostModal
           groupId={group.id}
+          requiresApproval={group.requires_post_approval}
+          currentUser={user}
           onClose={() => setShowPostModal(false)}
-          onSuccess={() => {
+          onSuccess={(newPost) => {
             setShowPostModal(false);
-            // Reload posts
+            if (newPost) {
+              if (newPost.status === 'pending') {
+                setPendingPosts(prev => [newPost, ...(Array.isArray(prev) ? prev : [])]);
+              } else {
+                setPosts(prev => [newPost, ...(Array.isArray(prev) ? prev : [])]);
+              }
+            }
+            showToast(group.requires_post_approval ? 'Bài đăng đang chờ duyệt!' : 'Đăng bài thành công!');
+            setRefreshKey(prev => prev + 1); // Force reload danh sách bài
           }}
           onEmergency={(msg) => {
             setEmergencyMessage(msg);
@@ -325,287 +530,547 @@ const CommunityGroupPage = () => {
         />
       )}
 
+      {/* MODAL: Members */}
+      {showMembersModal && (
+        <MembersModal
+          group={group}
+          onClose={() => setShowMembersModal(false)}
+        />
+      )}
+
       {/* POPUP: Emergency */}
       {showEmergencyPopup && (
         <EmergencyPopup
           message={emergencyMessage}
           onClose={() => setShowEmergencyPopup(false)}
-          onVideoCall={() => {
-            navigate('/tư-vấn-video');
-          }}
+          onVideoCall={() => navigate('/tu-van-video')}
         />
       )}
     </div>
   );
 };
 
-// ───────────────────────────────────────────────────────
-// COMPONENT: PostCard
-// ───────────────────────────────────────────────────────
-const PostCard = ({ post, group, onEmergency }) => {
-  const SENSITIVE_KEYWORDS = [
-    'đơn thuốc', 'liều lượng', 'liều dùng', 'mg/kg', 'ml/ngày',
-    'xét nghiệm', 'kết quả xét nghiệm', 'x-quang', 'siêu âm', 'mri', 'ct scan',
-    'chẩn đoán', 'phác đồ điều trị'
-  ];
+// ──────────────────────────────────────────────────────────────────────────────
+// COMPONENT: PostCard — hiện đại, có 3 chấm dọc, reactions, comments
+// ──────────────────────────────────────────────────────────────────────────────
+const REACTIONS = ['❤️', '😂', '😮', '😢', '😡', '👍'];
 
-  const EMERGENCY_KEYWORDS = [
-    'đau thắt ngực', 'khó thở', 'mất ý thức', 'ngất xỉu',
-    'sốt cao co giật', 'xuất huyết', 'liệt nửa người', 'đột quỵ'
-  ];
+const PostCard = ({ post, group, currentUser, onEmergency, onApprove, onReject }) => {
+  const [showMenu, setShowMenu] = useState(false);
+  const [showReactions, setShowReactions] = useState(false);
+  const [selectedReaction, setSelectedReaction] = useState(null);
+  const [likesCount, setLikesCount] = useState(post.likes_count || 0);
+  const [showComments, setShowComments] = useState(false);
+  const [commentText, setCommentText] = useState('');
+  const [comments, setComments] = useState(post.comments || []);
+  const [savedPost, setSavedPost] = useState(false);
+  const menuRef = useRef(null);
+  const reactionRef = useRef(null);
+  const reactionTimer = useRef(null);
 
-  const checkEmergency = (text) => {
-    const lower = text.toLowerCase();
-    return EMERGENCY_KEYWORDS.some((kw) => lower.includes(kw));
+  const SENSITIVE_KEYWORDS = ['đơn thuốc', 'liều lượng', 'mg/kg', 'xét nghiệm', 'chẩn đoán', 'phác đồ điều trị'];
+  const EMERGENCY_KEYWORDS = ['đau thắt ngực', 'khó thở', 'mất ý thức', 'ngất xỉu', 'sốt cao co giật', 'xuất huyết', 'đột quỵ'];
+
+  const lower = (post.content || '').toLowerCase();
+  const hasEmergency = post.has_emergency_content || EMERGENCY_KEYWORDS.some(kw => lower.includes(kw));
+  const hasSensitive = post.has_sensitive_content || SENSITIVE_KEYWORDS.some(kw => lower.includes(kw));
+
+  useEffect(() => {
+    if (hasEmergency) onEmergency('⚠️ CẢNH BÁO: Bài đăng chứa từ khóa khẩn cấp. Liên hệ bác sĩ ngay!');
+  }, []);
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setShowMenu(false);
+      if (reactionRef.current && !reactionRef.current.contains(e.target)) setShowReactions(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const handleReaction = (emoji) => {
+    setSelectedReaction(emoji);
+    setLikesCount(prev => emoji ? prev + 1 : prev - 1);
+    setShowReactions(false);
+    communityService.toggleLikePost(post.id).catch(() => {});
   };
 
-  const checkSensitive = (text) => {
-    const lower = text.toLowerCase();
-    return SENSITIVE_KEYWORDS.some((kw) => lower.includes(kw));
+  const handleComment = async () => {
+    if (!commentText.trim()) return;
+    try {
+      await communityService.commentOnPost(post.id, commentText.trim());
+      setComments(prev => [...prev, {
+        id: Date.now(),
+        content: commentText.trim(),
+        author: { full_name: currentUser?.full_name || 'Bạn', avatar_url: currentUser?.avatar_url },
+        created_at: new Date().toISOString(),
+      }]);
+      setCommentText('');
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  const hasEmergency = post.has_emergency_content || checkEmergency(post.content);
-  const hasSensitive = post.has_sensitive_content || checkSensitive(post.content);
+  const handleReport = async () => {
+    const reason = window.prompt('Lý do báo cáo bài viết này:');
+    if (!reason) return;
+    try {
+      await communityService.reportPost(post.id, reason);
+      setShowMenu(false);
+      alert('Đã gửi báo cáo. Cảm ơn bạn!');
+    } catch (err) {
+      alert('Lỗi gửi báo cáo');
+    }
+  };
 
-  if (hasEmergency) {
-    onEmergency(
-      `⚠️ CẢNH BÁO: Bài đăng chứa từ khóa khẩn cấp. Vui lòng liên hệ bác sĩ ngay hoặc gọi 911!`
-    );
-  }
+  const formatTime = (dt) => {
+    const diff = Date.now() - new Date(dt);
+    if (diff < 60000) return 'Vừa xong';
+    if (diff < 3600000) return `${Math.floor(diff / 60000)} phút trước`;
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)} giờ trước`;
+    return new Date(dt).toLocaleDateString('vi-VN');
+  };
 
   return (
-    <div className={`post-card ${hasEmergency ? 'emergency' : ''}`}>
-      {/* Author info */}
-      <div className="post-header">
+    <div className={`cgp-post${hasEmergency ? ' cgp-post-emergency' : ''}`}>
+      {/* Header */}
+      <div className="cgp-post-header">
         <img
-          src={post.author?.avatar_url || '/default-avatar.png'}
-          alt={post.author?.full_name}
-          className="author-avatar"
+          src={getImageUrl(post.author?.avatar_url, true)}
+          alt={post.author?.full_name || 'Avatar'}
+          className="cgp-post-avatar"
         />
-        <div className="author-info">
-          <h4>{post.author?.full_name}</h4>
-          <span className="post-time">
-            {new Date(post.created_at).toLocaleString('vi-VN')}
-          </span>
-          {post.author?.role === 'doctor' && (
-            <span className="badge-doctor">👨‍⚕️ Bác sĩ</span>
+        <div className="cgp-post-meta">
+          <div className="cgp-post-author">
+            {post.is_anonymous ? '🕵️ Ẩn danh' : post.author?.full_name}
+            {post.author?.role === 'doctor' && <span className="cgp-badge-doctor">👨‍⚕️ Bác sĩ</span>}
+          </div>
+          <div className="cgp-post-time">{formatTime(post.created_at)}</div>
+        </div>
+
+        {/* 3 Chấm Dọc */}
+        <div className="cgp-post-menu-wrap" ref={menuRef}>
+          <button className="cgp-post-menu-btn" onClick={() => setShowMenu(v => !v)}>⋮</button>
+          {showMenu && (
+            <div className="cgp-post-dropdown">
+              <button onClick={() => { setSavedPost(v => !v); setShowMenu(false); }}>
+                {savedPost ? '🔖 Bỏ lưu bài' : '🔖 Lưu bài'}
+              </button>
+              <button onClick={() => { navigator.clipboard?.writeText(window.location.href); setShowMenu(false); }}>
+                🔗 Sao chép liên kết
+              </button>
+              <button onClick={() => {
+                if (navigator.share) navigator.share({ title: 'Bài viết', url: window.location.href });
+                setShowMenu(false);
+              }}>
+                📤 Chia sẻ bài viết
+              </button>
+              <div className="cgp-post-dropdown-divider" />
+              {post.is_anonymous === false && (
+                <button onClick={() => setShowMenu(false)}>👁️ Ẩn bài viết</button>
+              )}
+              <button className="cgp-menu-danger" onClick={handleReport}>🚩 Tố cáo bài viết</button>
+            </div>
           )}
         </div>
       </div>
 
       {/* Content */}
-      <div className="post-content">
-        <p>{post.content}</p>
-
-        {/* Images */}
+      <div className="cgp-post-body">
+        <p className="cgp-post-text">{post.content}</p>
         {post.images && post.images.length > 0 && (
-          <div className="post-images">
-            {post.images.map((img, idx) => (
-              <img key={idx} src={img} alt={`Ảnh ${idx + 1}`} />
-            ))}
+          <div className={`cgp-post-images cgp-images-${Math.min(post.images.length, 4)}`}>
+            {post.images.slice(0, 4).map((img, idx) => {
+              // Gọi hàm helper để lấy link chuẩn
+              const imgUrl = getImageUrl(img, false);
+              
+              return (
+                <div key={idx} className="cgp-post-img-wrap">
+                  <img 
+                    src={imgUrl} 
+                    alt="Post attachment" 
+                    onClick={() => {
+                      // Không mở tab mới nếu đó là ảnh bị lỗi
+                      if (!imgUrl.includes('via.placeholder.com')) {
+                        window.open(imgUrl, '_blank');
+                      }
+                    }} 
+                  />
+                  {idx === 3 && post.images.length > 4 && (
+                    <div className="cgp-img-more">+{post.images.length - 4}</div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
 
       {/* Disclaimer */}
-      <div className="post-disclaimer">
-        ⓘ Nội dung mang tính tham khảo, không thay thế bác sĩ
-      </div>
+      <div className="cgp-post-disclaimer">ⓘ Nội dung mang tính tham khảo, không thay thế bác sĩ</div>
 
-      {/* Nút đặt lịch nếu có từ khóa nhạy cảm */}
+      {/* Sensitive CTA */}
       {hasSensitive && (
-        <div className="post-action-bar">
-          <button className="btn-secondary">
-            📞 Đặt Lịch Tư Vấn Với Bác Sĩ
-          </button>
+        <div className="cgp-post-sensitive-cta">
+          <span>Bài viết có nội dung y tế nhạy cảm</span>
+          <button className="cgp-btn-primary">📞 Đặt Lịch Tư Vấn</button>
         </div>
       )}
 
-      {/* Stats */}
-      <div className="post-stats">
-        <span>❤️ {post.likes_count}</span>
-        <span>💬 {post.comments_count} bình luận</span>
+      {/* Stats row */}
+      <div className="cgp-post-stats-row">
+        <span>{selectedReaction || '❤️'} {likesCount}</span>
+        <span onClick={() => setShowComments(v => !v)} style={{ cursor: 'pointer' }}>
+          💬 {comments.length} bình luận
+        </span>
+        {savedPost && <span>🔖 Đã lưu</span>}
       </div>
+
+      {/* Actions */}
+      <div className="cgp-post-actions">
+        {/* Reaction */}
+        <div className="cgp-reaction-wrap" ref={reactionRef}>
+          <button
+            className={`cgp-action-btn${selectedReaction ? ' cgp-action-active' : ''}`}
+            onMouseEnter={() => { reactionTimer.current = setTimeout(() => setShowReactions(true), 500); }}
+            onMouseLeave={() => { clearTimeout(reactionTimer.current); }}
+            onClick={() => {
+              if (selectedReaction) { setSelectedReaction(null); setLikesCount(p => p - 1); }
+              else handleReaction('❤️');
+            }}
+          >
+            {selectedReaction || '🤍'} Thích
+          </button>
+          {showReactions && (
+            <div className="cgp-reactions-picker"
+              onMouseEnter={() => clearTimeout(reactionTimer.current)}
+              onMouseLeave={() => setShowReactions(false)}
+            >
+              {REACTIONS.map(emoji => (
+                <button key={emoji} className="cgp-reaction-emoji" onClick={() => handleReaction(emoji)}>
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <button className="cgp-action-btn" onClick={() => setShowComments(v => !v)}>
+          💬 Bình luận
+        </button>
+        <button className="cgp-action-btn" onClick={() => {
+          if (navigator.share) navigator.share({ title: 'Bài viết', url: window.location.href });
+        }}>
+          📤 Chia sẻ
+        </button>
+      </div>
+
+      {/* Approve/Reject buttons (manage tab) */}
+      {post.status === 'pending' && (onApprove || onReject) && (
+        <div className="cgp-post-moderation">
+          {onApprove && (
+            <button className="cgp-btn-approve" onClick={() => onApprove(post.id)}>
+              ✅ Phê duyệt
+            </button>
+          )}
+          {onReject && (
+            <button className="cgp-btn-reject" onClick={() => onReject(post.id)}>
+              ❌ Từ chối
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Comments section */}
+      {showComments && (
+        <div className="cgp-comments">
+          {comments.length === 0 ? (
+            <p className="cgp-comments-empty">Chưa có bình luận nào</p>
+          ) : (
+            comments.map(c => (
+              <div key={c.id} className="cgp-comment">
+                <img src={getImageUrl(c.author?.avatar_url, true)} alt="Avatar" className="cgp-comment-avatar" />
+                <div className="cgp-comment-bubble">
+                  <div className="cgp-comment-author">{c.author?.full_name || 'Ẩn danh'}</div>
+                  <div className="cgp-comment-text">{c.content}</div>
+                  <div className="cgp-comment-time">{formatTime(c.created_at)}</div>
+                </div>
+              </div>
+            ))
+          )}
+          {currentUser && (
+            <div className="cgp-comment-input-row">
+              <img src={getImageUrl(currentUser?.avatar_url, true)} alt="Avatar" className="cgp-comment-avatar" />
+              <input
+                className="cgp-comment-input"
+                placeholder="Viết bình luận..."
+                value={commentText}
+                onChange={e => setCommentText(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleComment()}
+              />
+              <button className="cgp-comment-send" onClick={handleComment}>➤</button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
 
-// ───────────────────────────────────────────────────────
-// COMPONENT: CreatePostModal
-// ───────────────────────────────────────────────────────
-const CreatePostModal = ({ groupId, onClose, onSuccess, onEmergency }) => {
+// ──────────────────────────────────────────────────────────────────────────────
+// COMPONENT: CreatePostModal — đăng ẩn danh, ảnh, disclaimer
+// ──────────────────────────────────────────────────────────────────────────────
+const CreatePostModal = ({ groupId, requiresApproval, currentUser, onClose, onSuccess, onEmergency }) => {
   const [content, setContent] = useState('');
   const [images, setImages] = useState([]);
+  const [isAnonymous, setIsAnonymous] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [agreedDisclaimer, setAgreedDisclaimer] = useState(false);
 
-  const EMERGENCY_KEYWORDS = [
-    'đau thắt ngực', 'khó thở', 'mất ý thức', 'ngất xỉu',
-    'sốt cao co giật', 'xuất huyết', 'liệt nửa người', 'đột quỵ'
-  ];
-
-  const checkEmergency = (text) => {
-    const lower = text.toLowerCase();
-    return EMERGENCY_KEYWORDS.some((kw) => lower.includes(kw));
-  };
+  const EMERGENCY_KEYWORDS = ['đau thắt ngực', 'khó thở', 'mất ý thức', 'ngất xỉu', 'sốt cao co giật', 'xuất huyết', 'đột quỵ'];
+  const checkEmergency = (text) => EMERGENCY_KEYWORDS.some(kw => text.toLowerCase().includes(kw));
 
   const handleImageSelect = (e) => {
     const files = Array.from(e.target.files);
-    if (images.length + files.length > 5) {
-      setError('Tối đa 5 ảnh cho mỗi bài');
-      return;
-    }
-    // TODO: Upload ảnh, nhận URL
-    // Tạm thời mock
-    const newImages = files.map((f) => URL.createObjectURL(f));
-    setImages([...images, ...newImages]);
+    if (images.length + files.length > 5) { setError('Tối đa 5 ảnh'); return; }
+    setImages([...images, ...files.map(f => ({ file: f, preview: URL.createObjectURL(f) }))]);
   };
 
-  const handleRemoveImage = (idx) => {
-    setImages(images.filter((_, i) => i !== idx));
-  };
+  // THÊM MỚI HÀM NÀY BÊN TRÊN HÀM handleSubmit
+  const fileToBase64 = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = error => reject(error);
+  });
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setError('');
-
-    if (!content.trim()) {
-      setError('Nội dung bài đăng không được trống');
-      return;
-    }
-
-    // Check emergency keywords
+    if (!content.trim()) { setError('Nội dung không được trống'); return; }
+    if (!agreedDisclaimer) { setError('Bạn cần đồng ý với tuyên bố miễn trách'); return; }
     if (checkEmergency(content)) {
-      onEmergency(
-        `⚠️ CẢNH BÁO: Bài đăng của bạn chứa từ khóa khẩn cấp. Vui lòng liên hệ bác sĩ ngay hoặc gọi 911!`
-      );
+      onEmergency('⚠️ CẢNH BÁO: Bài đăng chứa từ khóa khẩn cấp. Liên hệ bác sĩ ngay!');
       return;
     }
-
     setLoading(true);
     try {
-      await communityService.createPost(groupId, {
+      // SỬA Ở ĐÂY: Chuyển đổi các file ảnh sang chuỗi Base64
+      const base64Images = await Promise.all(images.map(i => fileToBase64(i.file)));
+
+      const res = await communityService.createPost(groupId, {
         content: content.trim(),
-        images
+        images: base64Images, 
+        is_anonymous: isAnonymous,
       });
-      alert('✓ Bài đăng thành công!');
-      onSuccess();
+      onSuccess(res.data?.data);
     } catch (err) {
       setError(err.response?.data?.message || 'Lỗi đăng bài');
-      console.error('Lỗi:', err);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h2>Đăng Bài Mới</h2>
-          <button className="modal-close" onClick={onClose}>✕</button>
+    <div className="cgp-modal-overlay" onClick={onClose}>
+      <div className="cgp-modal" onClick={e => e.stopPropagation()}>
+        <div className="cgp-modal-head">
+          <div className="cgp-modal-title">✍️ Đăng Bài Mới</div>
+          <button className="cgp-modal-close" onClick={onClose}>✕</button>
         </div>
 
-        <form onSubmit={handleSubmit} className="modal-form">
-          {error && <div className="error-message">{error}</div>}
-
-          <div className="form-group">
-            <label htmlFor="content">Nội Dung</label>
-            <textarea
-              id="content"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Chia sẻ câu hỏi, kinh nghiệm..."
-              rows="6"
-              maxLength="2000"
-            />
-            <small>{content.length}/2000</small>
-          </div>
-
-          {/* Images */}
-          <div className="form-group">
-            <label>Ảnh (Tối đa 5 ảnh)</label>
-            <div className="image-upload">
-              {images.map((img, idx) => (
-                <div key={idx} className="image-preview">
-                  <img src={img} alt={`Preview ${idx}`} />
-                  <button
-                    type="button"
-                    className="remove-image"
-                    onClick={() => handleRemoveImage(idx)}
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-              {images.length < 5 && (
-                <label className="image-upload-btn">
-                  + Thêm Ảnh
-                  <input
-                    type="file"
-                    multiple
-                    accept="image/*"
-                    onChange={handleImageSelect}
-                    style={{ display: 'none' }}
-                  />
-                </label>
-              )}
+        <div className="cgp-modal-body">
+          {/* Author row */}
+          <div className="cgp-modal-author-row">
+            <img src={currentUser?.avatar_url || '/default-avatar.png'} alt="" className="cgp-modal-avatar" />
+            <div>
+              <div className="cgp-modal-author-name">
+                {isAnonymous ? '🕵️ Đăng ẩn danh' : currentUser?.full_name || 'Bạn'}
+              </div>
+              <label className="cgp-anonymous-toggle">
+                <input type="checkbox" checked={isAnonymous} onChange={e => setIsAnonymous(e.target.checked)} />
+                <span className="cgp-toggle-slider"></span>
+                Đăng ẩn danh
+              </label>
             </div>
           </div>
 
+          {error && <div className="cgp-modal-error">{error}</div>}
+
+          <textarea
+            className="cgp-modal-textarea"
+            value={content}
+            onChange={e => setContent(e.target.value)}
+            placeholder="Chia sẻ câu hỏi, kinh nghiệm của bạn..."
+            rows={5}
+            maxLength={2000}
+          />
+          <div className="cgp-modal-char">{content.length}/2000</div>
+
+          {/* Images */}
+          <div className="cgp-modal-images">
+            {images.map((img, idx) => (
+              <div key={idx} className="cgp-modal-img-preview">
+                <img src={img.preview} alt="" />
+                <button className="cgp-modal-img-remove" onClick={() => setImages(images.filter((_, i) => i !== idx))}>✕</button>
+              </div>
+            ))}
+            {images.length < 5 && (
+              <label className="cgp-modal-img-add">
+                + Ảnh
+                <input type="file" multiple accept="image/*" onChange={handleImageSelect} style={{ display: 'none' }} />
+              </label>
+            )}
+          </div>
+
           {/* Disclaimer */}
-          <div className="form-disclaimer">
+          <label className="cgp-modal-disclaimer">
+            <input type="checkbox" checked={agreedDisclaimer} onChange={e => setAgreedDisclaimer(e.target.checked)} />
             ✓ Tôi đồng ý rằng nội dung này mang tính tham khảo và không thay thế bác sĩ
-          </div>
+          </label>
 
-          <div className="modal-actions">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={onClose}
-              disabled={loading}
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={loading}
-            >
-              {loading ? 'Đang đăng...' : '✓ Đăng Bài'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-};
-
-// ───────────────────────────────────────────────────────
-// COMPONENT: EmergencyPopup
-// ───────────────────────────────────────────────────────
-const EmergencyPopup = ({ message, onClose, onVideoCall }) => {
-  return (
-    <div className="modal-overlay emergency-overlay" onClick={onClose}>
-      <div className="emergency-popup" onClick={(e) => e.stopPropagation()}>
-        <h2 className="emergency-title">⚠️ CẢNH BÁO KHẨN CẤP</h2>
-        <p className="emergency-message">{message}</p>
-
-        <div className="emergency-actions">
-          <button className="btn-danger btn-lg" onClick={onVideoCall}>
-            📞 Gọi Video Call Ngay
-          </button>
-          <button className="btn-secondary" onClick={onClose}>
-            Đóng
-          </button>
+          {requiresApproval && (
+            <div className="cgp-modal-note">⏳ Bài viết sẽ cần được quản trị viên duyệt trước khi hiển thị</div>
+          )}
         </div>
 
-        <p className="emergency-footer">
-          Nếu có tình trạng nguy hiểm đến tính mạng, vui lòng gọi <strong>911</strong> ngay!
-        </p>
+        <div className="cgp-modal-foot">
+          <button className="cgp-btn-outline" onClick={onClose} disabled={loading}>Hủy</button>
+          <button className="cgp-btn-primary" onClick={handleSubmit} disabled={loading}>
+            {loading ? '⏳ Đang đăng...' : '✓ Đăng Bài'}
+          </button>
+        </div>
       </div>
     </div>
   );
 };
+
+// ──────────────────────────────────────────────────────────────────────────────
+// COMPONENT: MembersModal
+// ──────────────────────────────────────────────────────────────────────────────
+const MembersModal = ({ group, onClose }) => {
+  const mockMembers = Array.from({ length: Math.min(group.members_count, 10) }, (_, i) => ({
+    id: i + 1,
+    full_name: `Thành viên ${i + 1}`,
+    role: i === 0 ? 'owner' : i === 1 ? 'moderator' : 'member',
+    avatar_url: null,
+    joined_at: new Date(Date.now() - i * 86400000 * 5).toISOString(),
+  }));
+
+  const roleLabel = { owner: '👑 Trưởng nhóm', moderator: '🛡️ Quản lý', member: '👤 Thành viên' };
+
+  return (
+    <div className="cgp-modal-overlay" onClick={onClose}>
+      <div className="cgp-modal cgp-modal-members" onClick={e => e.stopPropagation()}>
+        <div className="cgp-modal-head">
+          <div className="cgp-modal-title">👥 Thành Viên ({group.members_count})</div>
+          <button className="cgp-modal-close" onClick={onClose}>✕</button>
+        </div>
+        <div className="cgp-modal-body">
+          {mockMembers.map(m => (
+            <div key={m.id} className="cgp-member-row">
+              <div className="cgp-member-avatar">
+                {m.avatar_url ? <img src={m.avatar_url} alt="" /> : <span>{m.full_name[0]}</span>}
+              </div>
+              <div className="cgp-member-info">
+                <div className="cgp-member-name">{m.full_name}</div>
+                <div className="cgp-member-role">{roleLabel[m.role]}</div>
+              </div>
+              <div className="cgp-member-joined">
+                Tham gia {new Date(m.joined_at).toLocaleDateString('vi-VN')}
+              </div>
+            </div>
+          ))}
+          {group.members_count > 10 && (
+            <div className="cgp-members-more">...và {group.members_count - 10} thành viên khác</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ──────────────────────────────────────────────────────────────────────────────
+// COMPONENT: GroupSettings
+// ──────────────────────────────────────────────────────────────────────────────
+const GroupSettings = ({ group, onUpdate }) => {
+  const [form, setForm] = useState({
+    name: group.name || '',
+    description: group.description || '',
+    privacy: group.privacy || 'public',
+    requires_post_approval: group.requires_post_approval || false,
+    rules: group.rules || '',
+  });
+  const [loading, setLoading] = useState(false);
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      await communityService.updateGroup(group.id, form);
+      onUpdate(form);
+    } catch (err) {
+      alert('Lỗi cập nhật: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="cgp-settings">
+      <h3 className="cgp-settings-title">🛠️ Cài Đặt Nhóm</h3>
+
+      <div className="cgp-settings-field">
+        <label>Tên nhóm</label>
+        <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+      </div>
+
+      <div className="cgp-settings-field">
+        <label>Mô tả</label>
+        <textarea rows={3} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
+      </div>
+
+      <div className="cgp-settings-field">
+        <label>Quyền riêng tư</label>
+        <select value={form.privacy} onChange={e => setForm(f => ({ ...f, privacy: e.target.value }))}>
+          <option value="public">🔓 Công khai</option>
+          <option value="private">🔒 Riêng tư</option>
+          <option value="invite_only">📨 Chỉ qua lời mời</option>
+        </select>
+      </div>
+
+      <div className="cgp-settings-field">
+        <label>Quy tắc nhóm</label>
+        <textarea rows={4} value={form.rules} onChange={e => setForm(f => ({ ...f, rules: e.target.value }))} placeholder="Nhập quy tắc nhóm..." />
+      </div>
+
+      <label className="cgp-settings-toggle">
+        <input type="checkbox" checked={form.requires_post_approval}
+          onChange={e => setForm(f => ({ ...f, requires_post_approval: e.target.checked }))} />
+        <span className="cgp-toggle-slider"></span>
+        Yêu cầu duyệt bài trước khi đăng
+      </label>
+
+      <button className="cgp-btn-primary cgp-btn-save" onClick={handleSave} disabled={loading}>
+        {loading ? '⏳ Đang lưu...' : '💾 Lưu Thay Đổi'}
+      </button>
+    </div>
+  );
+};
+
+// ──────────────────────────────────────────────────────────────────────────────
+// COMPONENT: EmergencyPopup
+// ──────────────────────────────────────────────────────────────────────────────
+const EmergencyPopup = ({ message, onClose, onVideoCall }) => (
+  <div className="cgp-modal-overlay cgp-emergency-overlay" onClick={onClose}>
+    <div className="cgp-emergency-box" onClick={e => e.stopPropagation()}>
+      <div className="cgp-emergency-icon">🚨</div>
+      <h2 className="cgp-emergency-title">CẢNH BÁO KHẨN CẤP</h2>
+      <p className="cgp-emergency-msg">{message}</p>
+      <button className="cgp-btn-danger cgp-btn-full" onClick={onVideoCall}>📞 Gọi Video Call Ngay</button>
+      <button className="cgp-btn-outline cgp-btn-full" onClick={onClose}>Đóng</button>
+      <p className="cgp-emergency-footer">Nguy hiểm tính mạng → gọi <strong>115</strong> ngay!</p>
+    </div>
+  </div>
+);
 
 export default CommunityGroupPage;

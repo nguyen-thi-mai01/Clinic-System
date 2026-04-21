@@ -1154,14 +1154,15 @@ const ScheduleManagementPage = () => {
                   <FaUmbrellaBeach /> Xin Nghỉ Phép
                 </button>
                 <button
-                  className="schedule-management-page__button schedule-management-page__button--primary"
-                  onClick={() => setShowOvertimeEditor(true)}
-                  style={{ padding: '8px 16px', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
-                >
-                  <FaClock /> Đăng ký Tăng ca
-                </button>
-             </div>
-          )}
+                          className="schedule-management-page__button schedule-management-page__button--primary"
+                          onClick={() => setShowOvertimeEditor(true)}
+                          style={{ padding: '8px 16px', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+                        >
+                          <FaClock /> Đăng ký Tăng ca
+                        </button>
+                     </div>
+                  )}
+        </div> {/* <--- BẠN THÊM ĐÚNG DÒNG NÀY ĐỂ ĐÓNG THẺ TABS LẠI NHÉ */}
 
         {/* TAB 1: CONFIG (Giữ nguyên) */}
         {activeTab === 'config' && user.role === 'admin' && (
@@ -1453,7 +1454,6 @@ const ScheduleManagementPage = () => {
         }}
       />
       
-    </div>
     </div>
   );
 };

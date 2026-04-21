@@ -51,7 +51,7 @@ const MySchedulePage = () => {
   const [activeTab, setActiveTab] = useState('schedule'); 
   
   // ✅ Luôn bật các chức năng đăng ký lịch, nghỉ phép, tăng ca cho staff/doctor
-  const { user: userPerm } = usePermissions();
+  const { user: userPerm, hasPermission } = usePermissions();
 
   // Data
   const [workShiftConfig, setWorkShiftConfig] = useState([]);
@@ -227,6 +227,11 @@ const MySchedulePage = () => {
       const userData = JSON.parse(userStr);
       
       if (userData.role !== 'staff') return;
+
+      // BẮT ĐẦU SỬA: Chỉ load danh sách bác sĩ nếu staff thuộc phòng Vận hành Lâm sàng
+      const staffDept = userData?.role_info?.department || userData?.staff?.department || userData?.roleData?.department;
+      if (staffDept && staffDept !== 'clinical') return;
+      // KẾT THÚC SỬA
 
       console.log('🔍 [Staff] Loading assigned doctors...');
       
@@ -526,11 +531,11 @@ const MySchedulePage = () => {
           </button>
         </div>
 
-        {/* MỚI: DROPDOWN CHỌN BÁC SĨ (Chỉ hiện cho Staff) */}
-        {user?.role === 'staff' && assignedDoctors.length > 0 && (
+        {/* MỚI: DROPDOWN CHỌN BÁC SĨ (Chỉ hiện cho Staff thuộc Lâm sàng có quyền xem lịch bác sĩ) */}
+        {user?.role === 'staff' && hasPermission('work_shift', 'view_doctors') && assignedDoctors.length > 0 && (
           <div className="my-schedule-page__doctor-selector">
             <label>Xem lịch của:</label>
-            <select 
+            <select
               value={selectedDoctorId || ''} 
               onChange={(e) => handleDoctorSelect(e.target.value ? parseInt(e.target.value) : null)}
             >

@@ -992,13 +992,17 @@ module.exports = {
 			}
 			
 			// ✅ THÊM: Nếu là staff →
-			// Nếu là manager CSKH/Content thì xem mọi câu hỏi như admin
 			if (req.user && req.user.role === 'staff') {
-				const { rank, department } = req.user.role_info || {};
-				if (rank === 'manager' && (department === 'support' || department === 'content')) {
-					// Không filter topicId, xem mọi câu hỏi
+				const { rank, department, permissions } = req.user.role_info || {};
+				
+				// Kiểm tra xem có phải Manager hoặc Staff đã được cấp quyền quản lý diễn đàn không
+				const isManager = rank === 'manager' && (department === 'support' || department === 'content');
+				const hasForumPerms = permissions && permissions.forum && Array.isArray(permissions.forum) && permissions.forum.length > 0;
+
+				if (isManager || hasForumPerms) {
+					// Có quyền tổng -> Không filter topicId, xem mọi câu hỏi như Admin
 				} else {
-					// Lấy tất cả topics mà staff này là moderator
+					// Lấy tất cả topics mà staff này là moderator (dành cho nhân viên không có quyền tổng)
 					const allTopics = await models.Topic.findAll({
 						attributes: ['id', 'moderatorIds']
 					});
@@ -1016,7 +1020,7 @@ module.exports = {
 					}
 				}
 			}
-			// Admin/Manager thấy tất cả
+			// Admin/Manager/Staff có quyền sẽ thấy tất cả
 			
 		const result = await models.Question.findAndCountAll({
 			where,
@@ -1381,52 +1385,60 @@ module.exports = {
 				return res.status(401).json({ success: false, message: 'Unauthorized' });
 			}
 
-		const page = Math.max(1, parseInt(req.query.page) || 1);
-		const limit = Math.min(100, parseInt(req.query.limit) || 20);
-		const offset = (page - 1) * limit;
-		const status = req.query.status; // 'pending', 'reviewed', 'resolved', 'dismissed'
+			const page = Math.max(1, parseInt(req.query.page) || 1);
+			const limit = Math.min(100, parseInt(req.query.limit) || 20);
+			const offset = (page - 1) * limit;
+			const status = req.query.status; // 'pending', 'reviewed', 'resolved', 'dismissed'
 
-		let whereCondition = {};
-		// ✅ FIX: Chỉ filter khi status có giá trị thực sự (không phải chuỗi rỗng)
-		if (status && status.trim() !== '') {
-		whereCondition.status = status;
-	}			// Nếu là staff → Chỉ xem reports của questions thuộc topic mình được phân công
-		if (req.user.role === 'staff') {
-			// ✅ FIX: Lấy tất cả topics rồi filter trong code (tránh lỗi JSON query)
-			const allTopics = await models.Topic.findAll({
-				attributes: ['id', 'moderatorIds']
-			});
-			
-			// Filter topics mà staff này là moderator
-			const assignedTopicIds = allTopics
-				.filter(topic => {
-					const moderatorIds = topic.moderatorIds || [];
-					return moderatorIds.includes(req.user.id);
-				})
-				.map(t => t.id);
+			let whereCondition = {};
+			// ✅ FIX: Chỉ filter khi status có giá trị thực sự (không phải chuỗi rỗng)
+			if (status && status.trim() !== '') {
+				whereCondition.status = status;
+			}
 
-			if (assignedTopicIds.length > 0) {
-					// Lấy questions thuộc các topics được phân công
-					const assignedQuestions = await models.Question.findAll({
-						where: {
-							topicId: { [Op.in]: assignedTopicIds }
-						},
-						attributes: ['id']
+			// Nếu là staff → Kiểm tra quyền
+			if (req.user.role === 'staff') {
+				const { rank, department, permissions } = req.user.role_info || {};
+				const isManager = rank === 'manager' && (department === 'support' || department === 'content');
+				const hasForumPerms = permissions && permissions.forum && Array.isArray(permissions.forum) && permissions.forum.length > 0;
+
+				// NẾU KHÔNG CÓ QUYỀN TỔNG -> Mới chạy logic khóa dữ liệu theo Topic
+				if (!(isManager || hasForumPerms)) {
+					const allTopics = await models.Topic.findAll({
+						attributes: ['id', 'moderatorIds']
 					});
-					const assignedQuestionIds = assignedQuestions.map(q => q.id);
+					
+					// Filter topics mà staff này là moderator
+					const assignedTopicIds = allTopics
+						.filter(topic => {
+							const moderatorIds = topic.moderatorIds || [];
+							return moderatorIds.includes(req.user.id);
+						})
+						.map(t => t.id);
 
-					// Filter reports chỉ trong assigned questions
-					if (assignedQuestionIds.length > 0) {
-						whereCondition[Op.or] = [
-							{ entityType: 'question', entityId: { [Op.in]: assignedQuestionIds } }
-						];
+					if (assignedTopicIds.length > 0) {
+						// Lấy questions thuộc các topics được phân công
+						const assignedQuestions = await models.Question.findAll({
+							where: {
+								topicId: { [Op.in]: assignedTopicIds }
+							},
+							attributes: ['id']
+						});
+						const assignedQuestionIds = assignedQuestions.map(q => q.id);
+
+						// Filter reports chỉ trong assigned questions
+						if (assignedQuestionIds.length > 0) {
+							whereCondition[Op.or] = [
+								{ entityType: 'question', entityId: { [Op.in]: assignedQuestionIds } }
+							];
+						} else {
+							// Không có question nào → trả về rỗng
+							whereCondition.id = -1;
+						}
 					} else {
-						// Không có question nào → trả về rỗng
+						// Staff không được phân công topic nào → trả về rỗng
 						whereCondition.id = -1;
 					}
-				} else {
-					// Staff không được phân công topic nào → trả về rỗng
-					whereCondition.id = -1;
 				}
 			}
 
@@ -1457,7 +1469,6 @@ module.exports = {
 			next(error);
 		}
 	},
-
 	//  NEW: Handle report (Hide or Delete content)
 	handleReport: async (req, res, next) => {
 		try {
@@ -1820,7 +1831,7 @@ module.exports = {
 
 	createTopic: async (req, res, next) => {
 		try {
-			const { name, title, description, icon, color, requiresApproval, autoApprove, moderatorIds } = req.body;
+			const { name, title, description, icon, avatar, coverImage, cover_image, color, requiresApproval, autoApprove, moderatorIds } = req.body;
 
 			console.log('[ForumController] Creating topic with data:', { title: title || name, moderatorIds });
 
@@ -1833,6 +1844,8 @@ module.exports = {
 				title: topicTitle.trim(),
 				description: description.trim(),
 				icon: icon || '📝',
+				avatar: avatar || null,
+				coverImage: coverImage || cover_image || null,
 				color: color || '#2fbf71',
 				requiresApproval: requiresApproval !== false, // default true
 				autoApprove: autoApprove === true, // default false
@@ -1852,7 +1865,7 @@ module.exports = {
 	updateTopic: async (req, res, next) => {
 		try {
 			const { id } = req.params;
-			const { name, title, description, icon, color, requiresApproval, autoApprove, isActive, moderatorIds } = req.body;
+			const { name, title, description, icon, avatar, coverImage, cover_image, color, requiresApproval, autoApprove, isActive, moderatorIds } = req.body;
 
 			console.log('[ForumController] Updating topic', id, 'with moderatorIds:', moderatorIds);
 
@@ -1866,6 +1879,8 @@ module.exports = {
 			if (title !== undefined) topic.title = title.trim(); // Support both 'title' and 'name'
 			if (description !== undefined) topic.description = description.trim();
 			if (icon !== undefined) topic.icon = icon;
+			if (avatar !== undefined) topic.avatar = avatar;
+			if (coverImage !== undefined || cover_image !== undefined) topic.coverImage = coverImage || cover_image;
 			if (color !== undefined) topic.color = color;
 			if (requiresApproval !== undefined) topic.requiresApproval = requiresApproval;
 			if (autoApprove !== undefined) topic.autoApprove = autoApprove;

@@ -59,6 +59,10 @@ router.post('/groups/:id/posts', authenticateToken, communityController.createGr
 
 // Duyệt bài đăng (owner/moderator/doctor của nhóm)
 router.put('/posts/:postId/approve', authenticateToken, communityController.approveGroupPost);
+router.put('/posts/:postId/reject', authenticateToken, communityController.rejectGroupPost);
+
+router.get('/groups/:id/posts/pending', authenticateToken, communityController.getPendingGroupPosts);
+router.get('/groups/:id/posts/reported', authenticateToken, communityController.getReportedGroupPosts);
 
 // Tương tác bài đăng (Fanpage)
 router.post('/posts/:postId/like', authenticateToken, communityController.toggleLikePost);

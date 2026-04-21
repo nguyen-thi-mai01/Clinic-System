@@ -43,10 +43,7 @@ const ConsultationRealtimeManagementPage = () => {
     const params = new URLSearchParams(location.search);
     const tabFromUrl = params.get('tab');
     if (tabFromUrl) return tabFromUrl;
-    // System staff chỉ có tab monitor → default vào monitor
-    const storedUser = (() => { try { return JSON.parse(localStorage.getItem('user')); } catch { return null; } })();
-    const dept = storedUser?.department || storedUser?.staff?.department || storedUser?.role_info?.department;
-    if (dept === 'system') return 'monitor';
+    // BẮT ĐẦU SỬA: Cho phép tất cả (bao gồm IT) mặc định thấy tab Danh sách
     return 'list';
   });
 
@@ -201,8 +198,8 @@ const ConsultationRealtimeManagementPage = () => {
         </div>
       </div>
 
-      {/* Dashboard Stats */}
-      {dashboardStats && !isSystemStaff && (
+      {/* BẮT ĐẦU SỬA: Hiển thị đầy đủ thống kê cho cả phòng IT */}
+      {dashboardStats && (
         <div className="crm-stats-grid">
           <div className="crm-stat-card">
             <div className="crm-stat-icon-box crm-bg-primary">
@@ -245,45 +242,29 @@ const ConsultationRealtimeManagementPage = () => {
           </div>
         </div>
       )}
-
-      {/* Stats riêng cho System Staff: chỉ hiện số sự cố */}
-      {isSystemStaff && dashboardStats && (
-        <div className="crm-stats-grid">
-          <div className="crm-stat-card">
-            <div className="crm-stat-icon-box" style={{ background: '#fee2e2' }}>
-              <FaExclamationTriangle style={{ color: '#dc2626' }} />
-            </div>
-            <div className="crm-stat-content">
-              <h3>{dashboardStats.active_consultations || 0}</h3>
-              <p>Phiên đang hoạt động</p>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* KẾT THÚC SỬA */}
 
       {/* Navigation Tabs */}
       <div className="crm-tabs-wrapper">
         <div className="crm-tabs">
-          {!isSystemStaff && (
-            <button
-              className={`crm-tab ${activeTab === 'list' ? 'active' : ''}`}
-              onClick={() => setActiveTab('list')}
-            >
-              <FaCalendarAlt /> Danh sách
-            </button>
-          )}
+          {/* BẮT ĐẦU SỬA: Mở tab Danh sách cho IT */}
+          <button
+            className={`crm-tab ${activeTab === 'list' ? 'active' : ''}`}
+            onClick={() => setActiveTab('list')}
+          >
+            <FaCalendarAlt /> Danh sách
+          </button>
           
-          {(isAdmin || isSystemStaff) && (
-            <button
-              className={`crm-tab ${activeTab === 'monitor' ? 'active' : ''}`}
-              onClick={() => setActiveTab('monitor')}
-            >
-              <FaEye /> Giám sát
-              {dashboardStats?.active_consultations > 0 && (
-                <span className="crm-tab-badge">{dashboardStats.active_consultations}</span>
-              )}
-            </button>
-          )}
+          <button
+            className={`crm-tab ${activeTab === 'monitor' ? 'active' : ''}`}
+            onClick={() => setActiveTab('monitor')}
+          >
+            <FaEye /> Hệ thống & Sự cố
+            {dashboardStats?.active_consultations > 0 && (
+              <span className="crm-tab-badge">{dashboardStats.active_consultations}</span>
+            )}
+          </button>
+          {/* KẾT THÚC SỬA */}
           
           {isAdmin && (
             <button
@@ -330,19 +311,14 @@ const ConsultationRealtimeManagementPage = () => {
           </div>
         )}
 
-        {activeTab === 'list' && !isSystemStaff && (
+        {/* BẮT ĐẦU SỬA: Xóa thông báo chặn để IT có thể tải danh sách bình thường */}
+        {activeTab === 'list' && (
           <ConsultationRealtimeList 
             initialType={currentType} 
             doctorId={selectedDoctorId} 
           />
         )}
-
-        {activeTab === 'list' && isSystemStaff && (
-          <div style={{ padding: '40px', textAlign: 'center', color: '#9ca3af' }}>
-            <FaExclamationTriangle style={{ fontSize: '2rem', marginBottom: '12px' }} />
-            <p>Bộ phận Hệ thống & IT không có quyền xem danh sách tư vấn.</p>
-          </div>
-        )}
+        {/* KẾT THÚC SỬA */}
 
         {activeTab === 'monitor' && (
           <ConsultationRealtimeMonitor 

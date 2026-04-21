@@ -457,8 +457,8 @@ const ConsultationBookingPage = () => {
                     >
                         <option value="">-- Chọn bác sĩ --</option>
                         {doctors.map(d => (
-                            <option key={d.id} value={d.user_id}>
-                                BS. {d.user?.full_name || 'Không tên'}
+                            <option key={d.id} value={d.id || d.user_id}>
+                                BS. {d.full_name || d.user?.full_name || 'Không tên'}
                             </option>
                         ))}
                     </select>
@@ -470,7 +470,8 @@ const ConsultationBookingPage = () => {
                     <div className="consultation-booking-doctor-card">
                         <img 
                             className="consultation-booking-doctor-avatar"
-                            src={selectedDoctor.avatar_url || '/default-avatar.png'} 
+                            src={selectedDoctor.avatar_url ? (selectedDoctor.avatar_url.startsWith('http') ? selectedDoctor.avatar_url : `http://localhost:3001${selectedDoctor.avatar_url.startsWith('/') ? '' : '/'}${selectedDoctor.avatar_url}`) : require('../assets/images/avatar-default.jpg')} 
+                            onError={(e) => { e.target.onerror = null; e.target.src = require('../assets/images/avatar-default.jpg'); }}
                             alt="avatar" 
                         />
                         <div className="consultation-booking-doctor-info">

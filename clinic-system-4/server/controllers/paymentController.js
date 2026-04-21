@@ -452,12 +452,12 @@ exports.getAllPayments = async (req, res) => {
             {
                model: models.Service,
                as: 'Service',
-               attributes: ['name', 'price', 'description'], // Lấy thêm mô tả/giá
+               attributes: ['name', 'price'], // Chỉ lấy name và price, đã xóa 'description' để sửa lỗi 500
                required: false
             }
           ]
         },
-        // ... (Giữ nguyên các include khác)
+
       ],
       // SỬA: Ưu tiên sắp xếp theo Ngày hẹn -> STT Tiếp đón -> Thời gian tạo
       order: [
@@ -541,13 +541,41 @@ exports.getPaymentConfig = async (req, res) => {
 exports.updatePaymentConfig = async (req, res) => {
     try {
         const { vnpay, bank, momo, cash } = req.body;
-        await models.SystemSetting.upsert({
-            setting_key: 'payment_config',
-            value_json: { vnpay, bank, momo, cash },
-            updated_by: req.user.id
+        
+        // 1. Tìm cấu hình hiện tại trong Database
+        let setting = await models.SystemSetting.findOne({ 
+            where: { setting_key: 'payment_config' } 
         });
-        res.json({ success: true });
-    } catch (e) { res.status(500).json({ success: false }); }
+        
+        if (setting) {
+            // 2. Nếu đã tồn tại -> Cập nhật và LƯU CHÍNH XÁC người cập nhật
+            await setting.update({
+                value_json: { vnpay, bank, momo, cash },
+                updated_by: req.user.id // Ghi nhận chính xác ID người thao tác (Dù là admin hay staff)
+            });
+        } else {
+            // 3. Nếu chưa tồn tại -> Tạo mới
+            await models.SystemSetting.create({
+                setting_key: 'payment_config',
+                value_json: { vnpay, bank, momo, cash },
+                updated_by: req.user.id
+            });
+        }
+        
+        // 4. (Tùy chọn) Khuyên dùng: Lưu thêm vào AuditLog để theo dõi chi tiết
+        await models.AuditLog.create({
+            user_id: req.user.id,
+            action_type: 'update_payment_config',
+            target_type: 'system_settings',
+            target_name: 'Cấu hình thanh toán',
+            details: JSON.stringify({ vnpay, bank, momo, cash })
+        });
+        
+        res.json({ success: true, message: 'Lưu cấu hình thành công' });
+    } catch (error) { 
+        console.error('❌ Lỗi updatePaymentConfig:', error);
+        res.status(500).json({ success: false, message: 'Lỗi server khi lưu cấu hình', error: error.message }); 
+    }
 };
 
 // Sửa lại hàm duyệt tay để đồng bộ trạng thái Appointment/Consultation

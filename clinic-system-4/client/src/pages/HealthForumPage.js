@@ -235,8 +235,9 @@ const HealthForumPage = () => {
   const [groupLoading, setGroupLoading] = useState(false);
   const [membershipMap, setMembershipMap] = useState({}); // groupId → true/false
   const [showCreateModal, setShowCreateModal] = useState(false);
- const [availableDoctors, setAvailableDoctors] = useState([]);
+  const [availableDoctors, setAvailableDoctors] = useState([]);
   const [groupFilter, setGroupFilter] = useState('all'); // 'all'|'official'|'community'
+  const [topics, setTopics] = useState([]);
 
   const navigate = useNavigate();
   const location = useLocation(); 
@@ -286,7 +287,14 @@ const HealthForumPage = () => {
       } catch { setError('Không tải được danh sách câu hỏi'); }
       finally { setLoading(false); }
     };
-    if (activeTab === 'forum') fetchQuestions();
+    const fetchTopics = async () => {
+      try {
+        const { default: api } = await import('../services/api');
+        const res = await api.get('/forum/topics');
+        setTopics(res.data.data || res.data || []);
+      } catch (e) { console.error('Lỗi tải topics:', e); }
+    };
+    if (activeTab === 'forum') { fetchQuestions(); fetchTopics(); }
   }, [searchTerm, activeTab]);
 
   useEffect(() => {
@@ -437,9 +445,14 @@ const HealthForumPage = () => {
   const handleSubmitPost = async () => {
     if (!user) { showMessage('Vui lòng đăng nhập để đăng câu hỏi.', 'warning'); navigate('/login'); return; }
     if (!newPost.title || !newPost.content) { showMessage('Vui lòng nhập đầy đủ tiêu đề và nội dung.', 'warning'); return; }
+    
+    // Lấy topicId đầu tiên available làm mặc định
+    const defaultTopicId = topics.length > 0 ? topics[0].id : null;
+    if (!defaultTopicId) { showMessage('Không tìm thấy chủ đề. Vui lòng thử lại.', 'warning'); return; }
+    
     try {
       setLoading(true);
-      await forumService.createQuestion({ title: newPost.title, content: newPost.content, specialtyId: null, tags: newPost.tags, isAnonymous: false, images: [] });
+      await forumService.createQuestion({ title: newPost.title, content: newPost.content, topicId: defaultTopicId, specialtyId: null, tags: newPost.tags, isAnonymous: false, images: [] });
       setNewPost({ title: '', content: '', tags: [], group: '' });
       showMessage('Đăng câu hỏi thành công! Vui lòng chờ duyệt.', 'success');
       const result = await forumService.getPublicQuestions({ page: 1, limit: 20, search: '' });
@@ -558,7 +571,10 @@ const HealthForumPage = () => {
         {canCreateGroup && (
           <button
             className="hf-tab hf-tab-create"
-            onClick={() => setShowCreateModal(true)}
+            onClick={(e) => {
+              e.preventDefault();
+              setShowCreateModal(true);
+            }}
           >
             <FaPlus /> Tạo nhóm mới
           </button>

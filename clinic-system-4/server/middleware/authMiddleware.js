@@ -216,7 +216,7 @@ const authenticateToken = async (req, res, next) => {
  * Middleware kiểm tra quyền theo role
  */
 const authorize = (...allowedRoles) => {
-  return (req, res, next) => {
+  return async (req, res, next) => { // THÊM async để query DB
     if (!req.user) {
       return res.status(401).json({ 
         success: false, 
@@ -224,16 +224,41 @@ const authorize = (...allowedRoles) => {
       });
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({ 
-        success: false, 
-        message: 'Bạn không có quyền truy cập chức năng này',
-        requiredRoles: allowedRoles,
-        currentRole: req.user.role
-      });
+    // BẮT ĐẦU SỬA: Mở cổng thông minh
+    // 1. Nếu user có role khớp với required roles -> Cho qua luôn
+    if (allowedRoles.includes(req.user.role)) {
+        return next();
     }
 
-    next();
+    // 2. NGOẠI LỆ ĐẶC BIỆT: Mở cổng cho Staff có quyền Quản lý nhân sự
+    // Chỉ áp dụng ngoại lệ này cho các API thuộc module quản lý nhân sự (chứa /staff) để bảo mật
+    if (allowedRoles.includes('admin') && req.user.role === 'staff' && req.originalUrl.includes('/staff')) {
+        try {
+            // Lấy object permissions của nhân viên này từ DB
+            const staffProfile = await models.Staff.findOne({
+                where: { user_id: req.user.id },
+                attributes: ['permissions']
+            });
+
+            // Nếu có module staff_management và mảng quyền không rỗng -> Cấp phép đi qua!
+            if (staffProfile && staffProfile.permissions && staffProfile.permissions.staff_management) {
+                if (Array.isArray(staffProfile.permissions.staff_management) && staffProfile.permissions.staff_management.length > 0) {
+                    return next(); 
+                }
+            }
+        } catch (error) {
+            console.error('Lỗi khi check smart authorize gate:', error);
+        }
+    }
+    // KẾT THÚC SỬA
+
+    // Nếu không thỏa mãn bất kỳ điều kiện nào, chặn với lỗi 403
+    return res.status(403).json({ 
+      success: false, 
+      message: 'Bạn không có quyền truy cập chức năng này',
+      requiredRoles: allowedRoles,
+      currentRole: req.user.role
+    });
   };
 };
 

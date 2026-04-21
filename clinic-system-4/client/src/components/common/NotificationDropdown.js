@@ -78,7 +78,8 @@ const NotificationDropdown = () => {
       });
 
       if (response.data.success) {
-        setNotifications(response.data.notifications);
+        // Hỗ trợ cả 2 trường hợp backend trả về key 'notifications' hoặc 'data'
+        setNotifications(response.data.notifications || response.data.data || []);
       }
     } catch (error) {
       console.error('Error fetching notifications:', error);
@@ -221,7 +222,8 @@ const NotificationDropdown = () => {
                   </div>
                   
                   <div className="notificationdropdown-content">
-                    <p className="notificationdropdown-message">{notification.message}</p>
+                    {/* Dùng content thay vì message để khớp với Database */}
+                    <p className="notificationdropdown-message">{notification.content || notification.message}</p>
                     <span className="notificationdropdown-time">{formatTime(notification.created_at)}</span>
                   </div>
 

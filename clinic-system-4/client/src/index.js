@@ -16,12 +16,30 @@ console.error = (...args) => {
 
 // ✅ Suppress ResizeObserver errors at window level
 window.addEventListener('error', (e) => {
-  if (resizeObserverLoopErr.test(e.message)) {
+  if (e.message && resizeObserverLoopErr.test(e.message)) {
     e.stopImmediatePropagation();
     e.preventDefault();
     return false;
   }
 });
+
+// ✅ Patch ResizeObserver để triệt tiêu hoàn toàn màn hình đỏ (Webpack Overlay)
+if (typeof window !== 'undefined' && window.ResizeObserver) {
+  const _ResizeObserver = window.ResizeObserver;
+  window.ResizeObserver = class ResizeObserver extends _ResizeObserver {
+    constructor(callback) {
+      super((entries, observer) => {
+        window.requestAnimationFrame(() => {
+          try {
+            callback(entries, observer);
+          } catch (error) {
+            console.error(error);
+          }
+        });
+      });
+    }
+  };
+}
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(

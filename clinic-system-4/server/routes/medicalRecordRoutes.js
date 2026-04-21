@@ -116,7 +116,7 @@ router.post(
 router.get(
   '/:id',
   authenticateToken,
-  authorize('patient', 'doctor', 'admin'),
+  authorize('patient', 'doctor', 'admin', 'staff'),
   medicalRecordController.getMedicalRecordById
 );
 
